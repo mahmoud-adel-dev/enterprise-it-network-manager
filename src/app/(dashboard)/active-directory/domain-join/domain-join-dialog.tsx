@@ -57,7 +57,7 @@ export function DomainJoinDialog({
                   Initiate Domain Join Request
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Queue a managed endpoint for automated Active Directory domain joining
+                  Record a manual change request only; no endpoint command will be sent.
                 </p>
               </div>
               <button
@@ -80,7 +80,7 @@ export function DomainJoinDialog({
                 <Label htmlFor="deviceId">Target Endpoint *</Label>
                 {devices.length === 0 ? (
                   <p className="text-xs text-muted-foreground italic mt-1 p-3 border rounded-md bg-muted/10">
-                    No unjoined endpoints available. All approved devices are already domain members.
+                    No endpoints meet the preliminary safety checks.
                   </p>
                 ) : (
                   <select
@@ -108,17 +108,29 @@ export function DomainJoinDialog({
                   className="mt-1 font-mono text-xs"
                 />
                 <p className="text-[11px] text-muted-foreground mt-1">
-                  Leave blank to place computer object in default Domain Computers container.
+                  Only the configured pilot OU is allowed.
                 </p>
               </div>
 
+              <div>
+                <Label htmlFor="maintenanceWindow">Approved Maintenance Window / Change Ticket *</Label>
+                <Input
+                  id="maintenanceWindow"
+                  name="maintenanceWindow"
+                  required
+                  placeholder="CHG-2026-0412 (Sun 02:00-04:00)"
+                  className="mt-1 text-xs font-mono"
+                />
+              </div>
+
+              <label className="flex gap-2 items-start text-xs"><input type="checkbox" name="recoveryConfirmed" required /> I confirm an approved maintenance window, cached local Administrator recovery account, and target OU compliance for this device.</label>
               <div className="flex justify-end gap-2 pt-3 border-t border-border">
                 <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={isPending}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isPending || devices.length === 0} className="gap-2">
                   {isPending ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
-                  Queue Join Task
+                  Record Change Request
                 </Button>
               </div>
             </form>

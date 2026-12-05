@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="eitBg" x1="20" y1="16" x2="236" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="eitBlue" x1="48" y1="36" x2="208" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <!-- App Tile Base -->
+  <rect x="12" y="12" width="232" height="232" rx="52" fill="url(#eitBg)" stroke="#2563EB" stroke-width="6"/>
+  <!-- Protective Enterprise Security Shield Contour -->
+  <path d="M128 34L204 62V122C204 170 171 206 128 222C85 206 52 170 52 122V62L128 34Z" fill="#0F172A" stroke="url(#eitBlue)" stroke-width="10" stroke-linejoin="round"/>
+  <!-- Network Topology Links -->
+  <path d="M128 84V132M128 132L86 164M128 132L170 164" stroke="#06B6D4" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Top Core Server Node -->
+  <rect x="106" y="64" width="44" height="32" rx="8" fill="#2563EB" stroke="#FFFFFF" stroke-width="5"/>
+  <!-- Central Hub -->
+  <circle cx="128" cy="132" r="18" fill="#06B6D4" stroke="#FFFFFF" stroke-width="6"/>
+  <!-- Left & Right Endpoint Nodes -->
+  <circle cx="86" cy="164" r="15" fill="#2563EB" stroke="#FFFFFF" stroke-width="5"/>
+  <circle cx="170" cy="164" r="15" fill="#2563EB" stroke="#FFFFFF" stroke-width="5"/>
+</svg>

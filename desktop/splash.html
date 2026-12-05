@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';" />
+  <title>Enterprise IT Network Manager — Startup</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; height: 100vh; display: flex; flex-direction: column; justify-content: space-between;
+      background: linear-gradient(145deg, #0F172A 0%, #1E293B 100%);
+      color: #FFFFFF; padding: 28px; user-select: none; overflow: hidden;
+      border: 1px solid #2563EB;
+    }
+    .header { display: flex; align-items: center; gap: 16px; }
+    .logo { width: 64px; height: 64px; border-radius: 14px; background: #0F172A; }
+    .title { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+    .subtitle { font-size: 12px; color: #06B6D4; margin: 4px 0 0; font-weight: 600; }
+    .stage-box { margin: 22px 0; }
+    .stage-label { font-size: 13px; color: #E2E8F0; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .bar-bg { width: 100%; height: 8px; background: rgba(100,116,139,0.28); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 8%; background: linear-gradient(90deg, #2563EB, #06B6D4); transition: width 0.25s ease; }
+    .error-box {
+      display: none; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45);
+      border-radius: 10px; padding: 12px; font-size: 12px; color: #FCA5A5; margin-top: 12px;
+    }
+    .actions { display: none; gap: 8px; margin-top: 10px; }
+    button {
+      background: #2563EB; color: #FFF; border: none; border-radius: 7px; padding: 7px 14px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    button.secondary { background: rgba(100,116,139,0.35); border: 1px solid #64748B; }
+    .footer { display: flex; justify-content: space-between; font-size: 11px; color: #64748B; }
+  </style>
+</head>
+<body>
+  <div>
+    <div class="header">
+      <img src="./assets/app.png" alt="Logo" class="logo" />
+      <div>
+        <h1 class="title">Enterprise IT Network Manager</h1>
+        <p class="subtitle">EIT Manager • Self-Contained Offline Console</p>
+      </div>
+    </div>
+
+    <div class="stage-box">
+      <div class="stage-label">
+        <span id="stageText">Initializing startup sequence...</span>
+        <span id="stagePct">1 / 8</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+    <div class="actions" id="actions">
+      <button type="button" onclick="retry()">Retry Startup</button>
+      <button type="button" class="secondary" onclick="repairService()">Start Service (Admin)</button>
+      <button type="button" class="secondary" onclick="reconfigure()">Change Settings (Wizard)</button>
+      <button type="button" class="secondary" onclick="openLogs()">Open Local Logs</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="verText">v2.0.0 (Build 20261205.3)</span>
+    <span>Protected Local Runtime</span>
+  </div>
+
+  <script>
+    const stageText = document.getElementById('stageText');
+    const stagePct = document.getElementById('stagePct');
+    const barFill = document.getElementById('barFill');
+    const errorBox = document.getElementById('errorBox');
+    const actions = document.getElementById('actions');
+
+    window.eitDesktop?.onStartupProgress((p) => {
+      if (p.error) {
+        stageText.textContent = p.label || 'Startup failed';
+        errorBox.style.display = 'block';
+        errorBox.textContent = p.error + (p.logDir ? ' | Logs: ' + p.logDir : '');
+        actions.style.display = 'flex';
+        barFill.style.background = '#EF4444';
+        return;
+      }
+      errorBox.style.display = 'none';
+      actions.style.display = 'none';
+      barFill.style.background = 'linear-gradient(90deg, #2563EB, #06B6D4)';
+      stageText.textContent = p.label;
+      stagePct.textContent = p.step + ' / ' + p.total;
+      barFill.style.width = Math.max(8, Math.round((p.step / p.total) * 100)) + '%';
+    });
+
+    async function retry() { await window.eitDesktop?.retryStartup(); }
+    async function repairService() { await window.eitDesktop?.installServiceElevated(); }
+    async function reconfigure() { await window.eitDesktop?.reconfigureWizard(); }
+    async function openLogs() { await window.eitDesktop?.openLogsFolder(); }
+  </script>
+</body>
+</html>

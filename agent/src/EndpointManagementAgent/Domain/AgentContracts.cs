@@ -92,7 +92,73 @@ public sealed record HeartbeatRequest(
     string Health,
     DateTimeOffset ObservedAt);
 
-public sealed record HeartbeatResponse(bool Ok, bool Quarantined);
+public sealed record HeartbeatResponse(
+    bool Ok,
+    bool Quarantined,
+    int? NextHeartbeatSeconds = null,
+    IReadOnlyList<PendingDiagnosticDirective>? PendingDiagnostics = null);
+
+public sealed record PendingDiagnosticDirective(
+    string Id,
+    string DiagnosticType,
+    DateTimeOffset RequestedAt);
+
+public sealed record PendingDiagnosticsEnvelope(
+    IReadOnlyList<PendingDiagnosticDirective> Pending);
+
+public sealed record ServiceStatusDiagnosticItem(
+    string Name,
+    string Status,
+    string? StartType = null);
+
+public sealed record EventLogSummaryDiagnostic(
+    int WindowHours,
+    int SystemErrors,
+    int SystemWarnings,
+    int ApplicationErrors,
+    int UnexpectedShutdowns,
+    IReadOnlyList<int> TopEventIds);
+
+public sealed record PatchComplianceDiagnostic(
+    int? PendingCriticalCount,
+    int? PendingOptionalCount,
+    bool RebootRequired,
+    string? LastInstalledAt = null,
+    string ComplianceState = "UNKNOWN");
+
+public sealed record ConnectivityCheckDiagnosticItem(
+    string Target,
+    string CheckType,
+    bool Reachable,
+    int? LatencyMs = null,
+    string? Detail = null);
+
+public sealed record DiagnosticReportSubmission(
+    string? RequestId,
+    string DiagnosticType,
+    DateTimeOffset ObservedAt,
+    double? CpuPercent = null,
+    double? MemoryUsedPercent = null,
+    long? MemoryTotalBytes = null,
+    double? DiskUsedPercent = null,
+    IReadOnlyList<ServiceStatusDiagnosticItem>? Services = null,
+    EventLogSummaryDiagnostic? EventLogSummary = null,
+    PatchComplianceDiagnostic? PatchCompliance = null,
+    IReadOnlyList<ConnectivityCheckDiagnosticItem>? ConnectivityChecks = null,
+    string? SummaryNote = null,
+    string CollectionStatus = "COMPLETED");
+
+public sealed record AgentJobsPollResult(
+    IReadOnlyList<AgentJob> Jobs,
+    int? NextPollDelaySeconds = null);
+
+public sealed record LeaseRenewalRequest(string LeaseToken, int ExtendMinutes = 30);
+
+public sealed record LeaseRenewalResponse(
+    bool Ok,
+    string TargetId,
+    DateTimeOffset LeaseExpiresAt,
+    int ExtendMinutes);
 
 public sealed record HardwareInventory(
     string Hostname,

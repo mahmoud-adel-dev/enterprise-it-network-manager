@@ -1,8 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, and, sql, or, isNull, gt } from 'drizzle-orm';
 import { hashAgentToken, generateAgentToken } from '@/server/auth/agent-auth';
+import { checkPersistentRateLimit } from '@/server/services/security-integrity';
 import { auditAction, recordSystemEvent } from '@/server/services/audit';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -11,6 +12,12 @@ function errorResponse(code: string, message: string, status: number) {
 }
 
 export async function POST(req: NextRequest) {
+  const sourceIp = req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? 'local';
+  const rate = checkPersistentRateLimit(`enroll:${sourceIp}`, 30, 60 * 1000);
+  if (!rate.allowed) {
+    return errorResponse('RATE_LIMITED', 'Too many enrollment requests. Retry shortly.', 429);
+  }
+
   // Validate enrollment token
   const enrollmentToken = req.headers.get('x-enrollment-token');
   if (!enrollmentToken) {
@@ -65,8 +72,15 @@ export async function POST(req: NextRequest) {
     return errorResponse('INVALID_REQUEST', 'Invalid JSON body.', 400);
   }
 
-  if (!body.deviceUuid || !body.hostname || !body.agentVersion) {
-    return errorResponse('INVALID_REQUEST', 'Missing required fields.', 400);
+  if (
+    !body.deviceUuid ||
+    !body.hostname ||
+    !body.agentVersion ||
+    typeof body.deviceUuid !== 'string' ||
+    typeof body.hostname !== 'string' ||
+    body.hostname.length > 255
+  ) {
+    return errorResponse('INVALID_REQUEST', 'Missing or invalid required fields.', 400);
   }
 
   // Check for re-enrollment (same deviceUuid)
@@ -83,66 +97,19 @@ export async function POST(req: NextRequest) {
   const heartbeatIntervalSeconds =
     parseInt(process.env['AGENT_HEARTBEAT_INTERVAL'] ?? '60', 10);
 
+  if (existing) return errorResponse('ALREADY_ENROLLED','Existing identity requires an approved recovery procedure.',409);
   let deviceId: string;
-
-  if (existing) {
-    // Re-enrollment — rotate credentials, update agent info
-    deviceId = existing.id;
-    await db
-      .update(schema.devices)
-      .set({
-        agentId,
-        agentToken: hashedToken,
-        agentInstalled: true,
-        agentVersion: body.agentVersion,
-        hostname: body.hostname,
-        fqdn: body.fqdn,
-        lastSeenAt: new Date(),
-        onlineStatus: 'ONLINE',
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.devices.id, existing.id));
-  } else {
-    // New enrollment
-    const [device] = await db
-      .insert(schema.devices)
-      .values({
-        deviceUuid: body.deviceUuid,
-        hostname: body.hostname,
-        fqdn: body.fqdn,
-        operatingSystem: body.operatingSystem,
-        osBuild: body.osBuild,
-        architecture: body.architecture,
-        serialNumber: body.serialNumber,
-        agentId,
-        agentToken: hashedToken,
-        agentInstalled: true,
-        agentVersion: body.agentVersion,
-        managementStatus: 'PENDING_APPROVAL',
-        approvalStatus: 'PENDING',
-        onlineStatus: 'ONLINE',
-        lastSeenAt: new Date(),
-      })
-      .returning({ id: schema.devices.id });
-
-    deviceId = device!.id;
-
-    await recordSystemEvent({
-      event: 'DEVICE_ENROLLED',
-      deviceId,
-      metadata: { hostname: body.hostname, agentVersion: body.agentVersion },
-    });
-  }
-
-  // Update enrollment token usage
-  await db
-    .update(schema.enrollmentTokens)
-    .set({
-      useCount: matchedToken.useCount + 1,
-      usedAt: matchedToken.usedAt ?? new Date(),
-      usedByDeviceId: deviceId,
-    })
-    .where(eq(schema.enrollmentTokens.id, matchedToken.id));
+  try {
+    deviceId = db.transaction(tx => {
+      const now = new Date();
+      const consumed = tx.update(schema.enrollmentTokens).set({useCount:sql`${schema.enrollmentTokens.useCount}+1`,usedAt:now}).where(and(eq(schema.enrollmentTokens.id,matchedToken!.id),eq(schema.enrollmentTokens.enabled,true),eq(schema.enrollmentTokens.token,matchedToken!.token),or(isNull(schema.enrollmentTokens.expiresAt),gt(schema.enrollmentTokens.expiresAt,now)),or(isNull(schema.enrollmentTokens.maxUses),sql`${schema.enrollmentTokens.useCount} < ${schema.enrollmentTokens.maxUses}`))).returning({id:schema.enrollmentTokens.id}).get();
+      if(!consumed) throw new Error('Token no longer available.');
+      const d = tx.insert(schema.devices).values({deviceUuid:body.deviceUuid,hostname:body.hostname,fqdn:body.fqdn,operatingSystem:body.operatingSystem,osBuild:body.osBuild,architecture:body.architecture,serialNumber:body.serialNumber,agentId,agentToken:hashedToken,agentInstalled:true,agentVersion:body.agentVersion,domainStatus:'UNKNOWN',managementStatus:'PENDING_APPROVAL',approvalStatus:'PENDING',onlineStatus:'ONLINE',lastSeenAt:now}).returning({id:schema.devices.id}).get();
+      tx.update(schema.enrollmentTokens).set({usedByDeviceId:d.id}).where(eq(schema.enrollmentTokens.id,matchedToken!.id)).run();
+      return d.id;
+    },{behavior:'immediate'});
+  } catch { return errorResponse('ENROLLMENT_CONFLICT','Enrollment could not be committed; contact an administrator.',409); }
+  await recordSystemEvent({event:'DEVICE_ENROLLED',deviceId,metadata:{hostname:body.hostname,agentVersion:body.agentVersion}});
 
   await auditAction({
     action: 'AGENT_ENROLLED',

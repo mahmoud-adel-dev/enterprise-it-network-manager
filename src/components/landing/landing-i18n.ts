@@ -7,11 +7,22 @@ export const i18n = {
     titleHighlight: 'Layer-2/3 Network Operations',
     heroSubtitle:
       'Autonomous infrastructure discovery, physical switch port-to-host correlation, zero-touch Active Directory alignment, and ring software deployments—engineered for high-security enterprise environments without external cloud dependencies.',
-    primaryCta: 'Access Console',
+    primaryCta: 'Sign In to Console',
     secondaryCta: 'Explore Live Sandbox',
-    dashboardCta: 'Go to Dashboard',
+    dashboardCta: 'Open Dashboard',
+    signOutCta: 'Switch Account',
     setupAlert: 'Initial setup required: Create the Super Administrator account to activate the system.',
-    setupAction: 'Run Setup Wizard',
+    setupAction: 'Create Admin Account',
+    heroCard: {
+      title: 'NOC Live Architecture Preview',
+      status: 'AUTO-DISCOVERY READY',
+      portalsLabel: 'Quick Console Access',
+      portalLogin: 'Sign In Portal',
+      portalSetup: 'First-Time Setup',
+      portalDiscovery: 'Auto Network Radar',
+      portalTopology: 'Switch Port Map',
+      portalFleet: 'Fleet Endpoints',
+    },
     
     // Quick Metrics
     metrics: {
@@ -197,11 +208,22 @@ export const i18n = {
     titleHighlight: 'نقاط النهاية والبنية التحتية الفيزيائية',
     heroSubtitle:
       'استكشاف ذاتي للأجهزة والمحولات، مطابقة منافذ السويتش بعنوان الماك (MAC) للجهاز، مزامنة حية مع Active Directory، ونشر متدرج للبرمجيات بحلقات تجريبية—مصمم للبيئات المؤسسية الحساسة دون أدنى اعتماد على سحابة خارجية.',
-    primaryCta: 'دخول لوحة التحكم',
-    secondaryCta: 'استعراض الواجهة التفاعلية',
+    primaryCta: 'تسجيل الدخول',
+    secondaryCta: 'استعراض المحاكي التفاعلي',
     dashboardCta: 'الانتقال للوحة التحكم',
-    setupAlert: 'تنبيه الإعداد الأولي: يرجى إنشاء حساب المسؤول الرئيسي لتفعيل النظام بالكامل.',
-    setupAction: 'معالج التهيئة السريعة',
+    signOutCta: 'تبديل الحساب',
+    setupAlert: 'التهيئة الأولية مطلوبة: لم يتم إنشاء حساب المسؤول الرئيسي بعد — قم بإنشائه لتفعيل الدخول.',
+    setupAction: 'إنشاء حساب المسؤول',
+    heroCard: {
+      title: 'معاينة مركز عمليات الشبكة (NOC)',
+      status: 'الاكتشاف التلقائي للشبكة جاهز',
+      portalsLabel: 'روابط الوصول السريع للنظام',
+      portalLogin: 'بوابة تسجيل الدخول',
+      portalSetup: 'معالج الإعداد الأولي',
+      portalDiscovery: 'الفحص التلقائي للشبكة',
+      portalTopology: 'منافذ السويتشات',
+      portalFleet: 'أسطول الأجهزة',
+    },
     
     // Quick Metrics
     metrics: {

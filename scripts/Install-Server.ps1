@@ -74,15 +74,15 @@ if (-not $SkipDependencyInstall) {
     }
 }
 
-if (-not $SkipBuild) {
-    if ($PSCmdlet.ShouldProcess($root, 'Create the production Next.js and worker build')) {
-        Invoke-EndpointManagerPnpm -ProjectRoot $root -PnpmArguments @('run', 'build')
-    }
-}
-
 if (-not $SkipMigration) {
     if ($PSCmdlet.ShouldProcess($root, 'Apply forward-only database migrations')) {
         Invoke-EndpointManagerPnpm -ProjectRoot $root -PnpmArguments @('run', 'db:migrate')
+    }
+}
+
+if (-not $SkipBuild) {
+    if ($PSCmdlet.ShouldProcess($root, 'Create the production Next.js and worker build')) {
+        Invoke-EndpointManagerPnpm -ProjectRoot $root -PnpmArguments @('run', 'build')
     }
 }
 

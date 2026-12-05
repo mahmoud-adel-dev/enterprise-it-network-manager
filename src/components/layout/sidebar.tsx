@@ -29,6 +29,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { AboutVersionButton } from './about-button';
 
 interface NavItem {
   id: string;
@@ -110,6 +111,7 @@ const navSections: NavSection[] = [
           { id: 'discovery', defaultLabel: 'Discovery', href: '/network/discovery', icon: Globe },
           { id: 'vlans', defaultLabel: 'VLANs', href: '/network/vlans', icon: Layers },
           { id: 'infrastructure', defaultLabel: 'Infrastructure', href: '/network/infrastructure', icon: Server },
+          { id: 'switchManager', defaultLabel: 'Switch Management', href: '/network/switches', icon: Network },
           { id: 'topology', defaultLabel: 'Topology', href: '/network/topology', icon: GitBranch },
         ],
       },
@@ -157,6 +159,7 @@ const navSections: NavSection[] = [
           { id: 'roles', defaultLabel: 'Roles', href: '/admin/roles', icon: ShieldCheck },
           { id: 'settings', defaultLabel: 'Settings', href: '/admin/settings', icon: Settings },
           { id: 'systemHealth', defaultLabel: 'System Health', href: '/admin/system-health', icon: Server },
+          { id: 'serverRoom', defaultLabel: 'Server Room', href: '/admin/server-room', icon: Server },
         ],
       },
     ],
@@ -279,8 +282,8 @@ export function Sidebar() {
       {/* Brand Header */}
       <div className="flex items-center justify-between px-4 py-4 border-b border-border/70">
         <div className="flex items-center gap-3">
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-indigo-600 text-primary-foreground shadow-md shadow-primary/20">
-            <Server className="size-4" />
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl overflow-hidden shadow-md shadow-primary/20 bg-[#0F172A]">
+            <img src="/logo.svg" alt="Enterprise IT Network Manager" className="h-9 w-9 object-contain" />
             <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-background shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
           </div>
           <div>
@@ -327,9 +330,7 @@ export function Sidebar() {
             </span>
             <span className="text-muted-foreground">Local SQLite</span>
           </div>
-          <p className="text-[10px] text-muted-foreground truncate">
-            {t.brandVersion}
-          </p>
+          <AboutVersionButton />
         </div>
       </div>
     </nav>

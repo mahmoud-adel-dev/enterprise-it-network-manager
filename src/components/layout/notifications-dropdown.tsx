@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLanguage } from '@/lib/i18n/language-context';
 import {
   Bell,
+  BellRing,
   CheckCircle2,
   AlertTriangle,
   AlertCircle,
@@ -230,14 +231,24 @@ export function NotificationsDropdown() {
           setIsOpen(!isOpen);
           if (!isOpen) void fetchNotifications();
         }}
-        className="relative p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className={`group relative inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+          isOpen
+            ? 'border-primary/50 bg-primary/15 text-primary shadow-sm'
+            : unreadCount > 0
+              ? 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:border-primary/50 shadow-xs'
+              : 'border-border/70 bg-secondary/40 text-muted-foreground hover:text-foreground hover:bg-secondary/80'
+        }`}
         aria-label={`${t.notifications.title}${unreadCount > 0 ? `, ${unreadCount}` : ''}`}
         title={t.notifications.title}
         aria-expanded={isOpen}
       >
-        <Bell className="size-4" />
+        {unreadCount > 0 ? (
+          <BellRing className="size-[18px] transition-transform duration-200 group-hover:scale-110" />
+        ) : (
+          <Bell className="size-[18px] transition-transform duration-200 group-hover:scale-110" />
+        )}
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground ring-2 ring-background">
+          <span className="absolute -top-1.5 -end-1.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-tr from-rose-600 to-amber-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-card">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -361,7 +372,7 @@ export function NotificationsDropdown() {
                     </p>
                     {item.href && (
                       <span className="inline-flex items-center gap-1 text-[11px] text-primary font-medium mt-1 hover:underline">
-                        View details <ExternalLink className="size-2.5" />
+                        {lang === 'ar' ? 'عرض التفاصيل' : 'View details'} <ExternalLink className="size-2.5" />
                       </span>
                     )}
                   </>
@@ -427,7 +438,7 @@ export function NotificationsDropdown() {
               onClick={() => setIsOpen(false)}
               className="text-xs text-muted-foreground hover:text-primary transition-colors font-medium"
             >
-              View complete system audit logs &rarr;
+              {lang === 'ar' ? 'عرض سجل التدقيق الكامل ←' : 'View complete system audit logs →'}
             </Link>
           </div>
         </div>

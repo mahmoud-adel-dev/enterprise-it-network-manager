@@ -1,0 +1,10 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {normalizeDomainStatus,domainReadiness}=require('../src/lib/domain-readiness.ts');
+const now=Date.now();const good={agentInstalled:true,approvalStatus:'APPROVED',managementStatus:'MANAGED',onlineStatus:'ONLINE',lastSeenAt:new Date(now-60000),lastInventoryAt:new Date(now-60000),domainStatus:'WORKGROUP',operatingSystem:'Windows 11 Pro',operatingSystemEdition:'Pro'};
+test('legacy joined contract normalizes',()=>assert.equal(normalizeDomainStatus('JOINED'),'DOMAIN_JOINED'));
+test('new joined contract normalizes',()=>assert.equal(normalizeDomainStatus('DOMAIN_JOINED'),'DOMAIN_JOINED'));
+test('unknown does not become workgroup',()=>assert.equal(normalizeDomainStatus('ERROR'),'UNKNOWN'));
+test('workgroup remains workgroup',()=>assert.equal(normalizeDomainStatus('WORKGROUP'),'WORKGROUP'));
+test('approved recent Pro workstation is a preliminary candidate',()=>assert.deepEqual(domainReadiness(good,now),[]));
+for(const [name,delta] of Object.entries({unapproved:{approvalStatus:'PENDING'},unmanaged:{managementStatus:'DISCOVERED'},uninstalled:{agentInstalled:false},offline:{onlineStatus:'OFFLINE'},stale:{lastSeenAt:new Date(now-181000)},future:{lastSeenAt:new Date(now+1000)},noInventory:{lastInventoryAt:null},staleInventory:{lastInventoryAt:new Date(now-8*3600000)},alreadyJoined:{domainStatus:'DOMAIN_JOINED'},unknown:{domainStatus:'UNKNOWN'},home:{operatingSystem:'Windows 11 Home',operatingSystemEdition:'Home'},server:{operatingSystem:'Windows Server',operatingSystemEdition:'Standard'},unconfirmedEdition:{operatingSystem:'Windows',operatingSystemEdition:'Unknown'}}))test(`blocks ${name}`,()=>assert.ok(domainReadiness({...good,...delta},now).length));
+test('Windows 7 blocked in modern agent workflow',()=>assert.ok(domainReadiness({...good,operatingSystem:'Windows 7 Professional',operatingSystemEdition:'Professional'},now).length));
+test('Windows 10 Pro still eligible',()=>assert.deepEqual(domainReadiness({...good,operatingSystem:'Windows 10 Pro'},now),[]));

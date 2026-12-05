@@ -4,6 +4,7 @@ import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
 import { auditAction } from '@/server/services/audit';
 import { revalidatePath } from 'next/cache';
 import path from 'path';
@@ -17,7 +18,7 @@ export interface ActionResponse {
 
 export async function uploadPackageAction(formData: FormData): Promise<ActionResponse> {
   const session = await getSession();
-  if (!session) {
+  if (!session || !(await hasPermission(session.userId, 'applications.manage'))) {
     return { success: false, error: 'Unauthorized. Please sign in.' };
   }
 
@@ -162,7 +163,7 @@ export async function uploadPackageAction(formData: FormData): Promise<ActionRes
 
 export async function togglePackageApprovalAction(packageId: string): Promise<ActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'applications.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const pkg = await db.select().from(schema.applicationPackages).where(eq(schema.applicationPackages.id, packageId)).get();
   if (!pkg) return { success: false, error: 'Package not found.' };
@@ -189,7 +190,7 @@ export async function togglePackageApprovalAction(packageId: string): Promise<Ac
 
 export async function togglePackageStatusAction(packageId: string): Promise<ActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'applications.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const pkg = await db.select().from(schema.applicationPackages).where(eq(schema.applicationPackages.id, packageId)).get();
   if (!pkg) return { success: false, error: 'Package not found.' };
@@ -214,7 +215,7 @@ export async function togglePackageStatusAction(packageId: string): Promise<Acti
 
 export async function deletePackageAction(packageId: string): Promise<ActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'applications.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const pkg = await db.select().from(schema.applicationPackages).where(eq(schema.applicationPackages.id, packageId)).get();
   if (!pkg) return { success: false, error: 'Package not found.' };

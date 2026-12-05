@@ -25,7 +25,9 @@ import {
   remoteLockAction,
   remoteRebootAction,
   remoteSyncInventoryAction,
+  requestDiagnosticAction,
 } from './actions';
+import { ALLOWED_DIAGNOSTIC_TYPES, DIAGNOSTIC_CATALOG } from '@/lib/endpoint-diagnostics';
 
 interface DeviceActionsPanelProps {
   device: {
@@ -55,6 +57,10 @@ export function DeviceActionsPanel({ device }: DeviceActionsPanelProps) {
   const isQuarantined = device.managementStatus === 'QUARANTINED';
   const isBlocked = device.approvalStatus === 'REJECTED';
   const isPendingApproval = device.approvalStatus === 'PENDING';
+  const canRunDiagnostics =
+    device.agentInstalled && device.approvalStatus === 'APPROVED' && device.managementStatus === 'MANAGED';
+  const [selectedDiag, setSelectedDiag] = useState<string>('HEALTH_SNAPSHOT');
+  const [diagWindow, setDiagWindow] = useState<string>('');
 
   const handleIsolate = () => {
     startTransition(async () => {
@@ -229,28 +235,28 @@ export function DeviceActionsPanel({ device }: DeviceActionsPanelProps) {
       {/* Main Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border bg-card/60 backdrop-blur">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Primary Isolation / Quarantine Controls */}
+          {/* Primary Isolation / Quarantine Controls (Disabled in Safety Build) */}
           {isQuarantined ? (
             <Button
               variant="outline"
               size="sm"
-              className="gap-2 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
-              onClick={() => setActiveModal('restore')}
-              disabled={isPending}
+              className="gap-2 opacity-60"
+              disabled
+              title="Unavailable in safety build — requires independent firewall recovery verification"
             >
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
-              إلغاء العزل (Restore Network)
+              <ShieldCheck className="size-4" />
+              إلغاء العزل (Unavailable)
             </Button>
           ) : (
             <Button
-              variant="destructive"
+              variant="outline"
               size="sm"
-              className="gap-2 shadow-sm"
-              onClick={() => setActiveModal('isolate')}
-              disabled={isPending}
+              className="gap-2 opacity-60"
+              disabled
+              title="Unavailable in safety build — isolation requires validated Windows firewall recovery tests"
             >
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : <ShieldAlert className="size-4" />}
-              عزل عن الشبكة (Isolate Network)
+              <ShieldAlert className="size-4" />
+              عزل عن الشبكة (Unavailable)
             </Button>
           )}
 
@@ -270,12 +276,12 @@ export function DeviceActionsPanel({ device }: DeviceActionsPanelProps) {
             <Button
               variant="outline"
               size="sm"
-              className="gap-2 text-destructive border-destructive/30 hover:bg-destructive/10"
-              onClick={() => setActiveModal('block')}
-              disabled={isPending}
+              className="gap-2 opacity-60"
+              disabled
+              title="Unavailable in safety build — remote blocking disabled pending recovery tests"
             >
               <ShieldBan className="size-4" />
-              حظر الوصول (Block Access)
+              حظر الوصول (Unavailable)
             </Button>
           )}
 
@@ -306,42 +312,87 @@ export function DeviceActionsPanel({ device }: DeviceActionsPanelProps) {
           )}
         </div>
 
-        {/* Remote Agent Controls */}
+        {/* Remote Agent Controls: read-only allowlisted diagnostics enabled when Agent is approved; disruptive ops disabled in safety build */}
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
             className="gap-2 text-xs"
             onClick={() => handleRemoteCommand('sync')}
-            disabled={isPending}
-            title="Request real-time telemetry from endpoint"
+            disabled={isPending || !canRunDiagnostics}
+            title={
+              canRunDiagnostics
+                ? 'Queue an immediate allowlisted Agent inventory refresh'
+                : 'Requires an approved, enrolled Agent endpoint'
+            }
           >
-            {isPending ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-            تحديث فوري (Sync)
+            <RefreshCw className="size-3.5" />
+            تحديث فوري (Sync Inventory)
           </Button>
+
+          {canRunDiagnostics && (
+            <div className="flex items-center gap-1.5 border rounded-md px-2 py-1 bg-background">
+              <select
+                value={selectedDiag}
+                onChange={(e) => setSelectedDiag(e.target.value)}
+                className="text-xs bg-transparent focus:outline-none"
+                aria-label="Select allowlisted diagnostic"
+              >
+                {ALLOWED_DIAGNOSTIC_TYPES.map((t) => (
+                  <option key={t} value={t} className="bg-popover text-popover-foreground">
+                    {DIAGNOSTIC_CATALOG[t].label}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={diagWindow}
+                onChange={(e) => setDiagWindow(e.target.value)}
+                placeholder="Window / Ticket (optional)"
+                className="text-[11px] bg-transparent border-s ps-2 w-32 focus:outline-none"
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-6 px-2 text-[11px]"
+                disabled={isPending}
+                onClick={() => {
+                  startTransition(async () => {
+                    setStatusFeedback(null);
+                    const res = await requestDiagnosticAction(device.id, selectedDiag, diagWindow);
+                    setStatusFeedback(
+                      res.success
+                        ? { type: 'success', text: res.message || 'Diagnostic queued.' }
+                        : { type: 'error', text: res.error || 'Failed to queue diagnostic.' },
+                    );
+                  });
+                }}
+              >
+                Run Check
+              </Button>
+            </div>
+          )}
 
           <Button
             variant="outline"
             size="sm"
-            className="gap-2 text-xs"
-            onClick={() => setActiveModal('lock')}
-            disabled={isPending}
-            title="Lock Windows Workstation"
+            className="gap-2 text-xs opacity-60"
+            disabled
+            title="Unavailable — remote screen lock is disabled pending interactive session validation"
           >
             <Lock className="size-3.5" />
-            قفل الشاشة (Lock)
+            قفل الشاشة (Unavailable)
           </Button>
 
           <Button
             variant="outline"
             size="sm"
-            className="gap-2 text-xs text-amber-600 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
-            onClick={() => setActiveModal('reboot')}
-            disabled={isPending}
-            title="Restart computer"
+            className="gap-2 text-xs opacity-60"
+            disabled
+            title="Unavailable — remote reboot is disabled pending grace-countdown and BitLocker validation"
           >
             <RotateCcw className="size-3.5" />
-            إعادة تشغيل (Reboot)
+            إعادة تشغيل (Unavailable)
           </Button>
         </div>
       </div>

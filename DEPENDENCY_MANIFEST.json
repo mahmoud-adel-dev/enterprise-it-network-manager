@@ -1,0 +1,656 @@
+{
+  "product": "Enterprise IT Network Manager",
+  "version": "2.0.0",
+  "generatedAt": "2026-12-05T20:06:34.533Z",
+  "targetPlatform": "windows-x64",
+  "bundledRuntimes": {
+    "nodejs": {
+      "version": "v24.19.0",
+      "arch": "x64",
+      "license": "MIT (see LICENSE bundled in runtime/node/LICENSE)"
+    },
+    "electron": {
+      "version": "34.3.2",
+      "arch": "win32-x64",
+      "license": "MIT & Chromium BSD/MIT/LGPL notices (see LICENSE and LICENSES.chromium.html)"
+    },
+    "electronPackager": {
+      "version": "18.4.1"
+    },
+    "dotnetRuntime": {
+      "targetFramework": "net8.0-windows",
+      "selfContained": true,
+      "binaries": [
+        "EITServiceHost.exe",
+        "EndpointManagementAgent.exe"
+      ]
+    },
+    "fonts": {
+      "localSelfHostedWoff2Count": 15,
+      "families": [
+        "Tajawal (400, 500, 700, 800) - SIL Open Font License 1.1",
+        "Inter (400..800) - SIL Open Font License 1.1"
+      ]
+    }
+  },
+  "nugetPackages": [
+    {
+      "name": "Microsoft.Extensions.Hosting",
+      "version": "8.0.0",
+      "license": "MIT",
+      "usedBy": [
+        "EITServiceHost",
+        "EndpointManagementAgent"
+      ]
+    },
+    {
+      "name": "Microsoft.Extensions.Hosting.WindowsServices",
+      "version": "8.0.0",
+      "license": "MIT",
+      "usedBy": [
+        "EITServiceHost",
+        "EndpointManagementAgent"
+      ]
+    },
+    {
+      "name": "Microsoft.Extensions.Http",
+      "version": "8.0.0",
+      "license": "MIT",
+      "usedBy": [
+        "EndpointManagementAgent"
+      ]
+    },
+    {
+      "name": "System.Management",
+      "version": "8.0.0",
+      "license": "MIT",
+      "usedBy": [
+        "EndpointManagementAgent"
+      ]
+    },
+    {
+      "name": "System.Security.Cryptography.ProtectedData",
+      "version": "8.0.0",
+      "license": "MIT",
+      "usedBy": [
+        "EndpointManagementAgent"
+      ]
+    },
+    {
+      "name": "System.ServiceProcess.ServiceController",
+      "version": "8.0.0",
+      "license": "MIT",
+      "usedBy": [
+        "EndpointManagementAgent"
+      ]
+    },
+    {
+      "name": "Microsoft.NET.Test.Sdk",
+      "version": "17.11.1",
+      "license": "MIT",
+      "scope": "test"
+    },
+    {
+      "name": "xunit",
+      "version": "2.9.2",
+      "license": "Apache-2.0",
+      "scope": "test"
+    },
+    {
+      "name": "xunit.runner.visualstudio",
+      "version": "2.8.2",
+      "license": "Apache-2.0",
+      "scope": "test"
+    }
+  ],
+  "directNpmDependencies": [
+    {
+      "name": "@radix-ui/react-avatar",
+      "declaredSpec": "^1.2.6",
+      "installedVersion": "1.2.6",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-checkbox",
+      "declaredSpec": "^1.3.11",
+      "installedVersion": "1.3.11",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-collapsible",
+      "declaredSpec": "^1.1.20",
+      "installedVersion": "1.1.20",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-dialog",
+      "declaredSpec": "^1.1.23",
+      "installedVersion": "1.1.23",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-dropdown-menu",
+      "declaredSpec": "^2.1.24",
+      "installedVersion": "2.1.24",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-label",
+      "declaredSpec": "^2.1.15",
+      "installedVersion": "2.1.15",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-popover",
+      "declaredSpec": "^1.1.23",
+      "installedVersion": "1.1.23",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-progress",
+      "declaredSpec": "^1.1.16",
+      "installedVersion": "1.1.16",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-scroll-area",
+      "declaredSpec": "^1.2.18",
+      "installedVersion": "1.2.18",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-select",
+      "declaredSpec": "^2.3.7",
+      "installedVersion": "2.3.7",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-separator",
+      "declaredSpec": "^1.1.15",
+      "installedVersion": "1.1.15",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-slot",
+      "declaredSpec": "^1.3.3",
+      "installedVersion": "1.3.3",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-switch",
+      "declaredSpec": "^1.3.7",
+      "installedVersion": "1.3.7",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-tabs",
+      "declaredSpec": "^1.1.21",
+      "installedVersion": "1.1.21",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-toast",
+      "declaredSpec": "^1.2.23",
+      "installedVersion": "1.2.23",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@radix-ui/react-tooltip",
+      "declaredSpec": "^1.2.16",
+      "installedVersion": "1.2.16",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "bcryptjs",
+      "declaredSpec": "3.0.3",
+      "installedVersion": "3.0.3",
+      "license": "BSD-3-Clause",
+      "section": "dependencies"
+    },
+    {
+      "name": "better-sqlite3",
+      "declaredSpec": "^13.0.3",
+      "installedVersion": "13.0.3",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "class-variance-authority",
+      "declaredSpec": "^0.7.1",
+      "installedVersion": "0.7.1",
+      "license": "Apache-2.0",
+      "section": "dependencies"
+    },
+    {
+      "name": "clsx",
+      "declaredSpec": "^2.1.1",
+      "installedVersion": "2.1.1",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "cmdk",
+      "declaredSpec": "^1.1.1",
+      "installedVersion": "1.1.1",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "date-fns",
+      "declaredSpec": "^4.4.0",
+      "installedVersion": "4.4.0",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "drizzle-orm",
+      "declaredSpec": "^0.45.2",
+      "installedVersion": "0.45.2",
+      "license": "Apache-2.0",
+      "section": "dependencies"
+    },
+    {
+      "name": "jose",
+      "declaredSpec": "^6.2.12",
+      "installedVersion": "6.2.12",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "ldapjs",
+      "declaredSpec": "^3.0.7",
+      "installedVersion": "3.0.7",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "lucide-react",
+      "declaredSpec": "^1.41.0",
+      "installedVersion": "1.41.0",
+      "license": "ISC",
+      "section": "dependencies"
+    },
+    {
+      "name": "next",
+      "declaredSpec": "16.3.4",
+      "installedVersion": "16.3.4",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "next-auth",
+      "declaredSpec": "5.0.0-beta.32",
+      "installedVersion": "5.0.0-beta.32",
+      "license": "ISC",
+      "section": "dependencies"
+    },
+    {
+      "name": "react",
+      "declaredSpec": "19.2.8",
+      "installedVersion": "19.2.8",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "react-dom",
+      "declaredSpec": "19.2.8",
+      "installedVersion": "19.2.8",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "tailwind-merge",
+      "declaredSpec": "^3.6.0",
+      "installedVersion": "3.6.0",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "uuid",
+      "declaredSpec": "^14.0.2",
+      "installedVersion": "14.0.2",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "zod",
+      "declaredSpec": "^4.5.4",
+      "installedVersion": "4.5.4",
+      "license": "MIT",
+      "section": "dependencies"
+    },
+    {
+      "name": "@electron/packager",
+      "declaredSpec": "18.4.1",
+      "installedVersion": "18.4.1",
+      "license": "BSD-2-Clause",
+      "section": "devDependencies"
+    },
+    {
+      "name": "@tailwindcss/postcss",
+      "declaredSpec": "^4",
+      "installedVersion": "4.3.3",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "@types/better-sqlite3",
+      "declaredSpec": "^9.6.0",
+      "installedVersion": "9.6.0",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "@types/ldapjs",
+      "declaredSpec": "^3.0.6",
+      "installedVersion": "3.0.6",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "@types/node",
+      "declaredSpec": "^20",
+      "installedVersion": "20.19.43",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "@types/react",
+      "declaredSpec": "^19",
+      "installedVersion": "19.2.18",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "@types/react-dom",
+      "declaredSpec": "^19",
+      "installedVersion": "19.2.7",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "@types/uuid",
+      "declaredSpec": "^11.0.0",
+      "installedVersion": "11.0.0",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "drizzle-kit",
+      "declaredSpec": "^0.31.10",
+      "installedVersion": "0.31.10",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "electron",
+      "declaredSpec": "34.3.2",
+      "installedVersion": "34.3.2",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "eslint",
+      "declaredSpec": "^9",
+      "installedVersion": "9.39.5",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "eslint-config-next",
+      "declaredSpec": "16.3.4",
+      "installedVersion": "16.3.4",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "tailwindcss",
+      "declaredSpec": "^4",
+      "installedVersion": "4.3.3",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "tsx",
+      "declaredSpec": "^4.23.13",
+      "installedVersion": "4.23.13",
+      "license": "MIT",
+      "section": "devDependencies"
+    },
+    {
+      "name": "typescript",
+      "declaredSpec": "^5",
+      "installedVersion": "5.9.3",
+      "license": "Apache-2.0",
+      "section": "devDependencies"
+    }
+  ],
+  "stagedStandaloneRuntimeModules": [
+    {
+      "name": "@img/colour",
+      "version": "1.1.0",
+      "license": "MIT",
+      "repository": "git+https://github.com/lovell/colour.git"
+    },
+    {
+      "name": "@img/sharp-win32-x64",
+      "version": "0.35.4",
+      "license": "Apache-2.0 AND LGPL-3.0-or-later",
+      "repository": "git+https://github.com/lovell/sharp.git"
+    },
+    {
+      "name": "@ldapjs/asn1",
+      "version": "2.0.0",
+      "license": "MIT",
+      "repository": "git://github.com/ldapjs/asn1.git"
+    },
+    {
+      "name": "@ldapjs/attribute",
+      "version": "1.0.0",
+      "license": "MIT",
+      "repository": "git@github.com:ldapjs/attribute.git"
+    },
+    {
+      "name": "@ldapjs/change",
+      "version": "1.0.0",
+      "license": "MIT",
+      "repository": "git@github.com:ldapjs/change.git"
+    },
+    {
+      "name": "@ldapjs/controls",
+      "version": "2.1.0",
+      "license": "MIT",
+      "repository": "git+ssh://git@github.com/ldapjs/controls.git"
+    },
+    {
+      "name": "@ldapjs/dn",
+      "version": "1.1.0",
+      "license": "MIT",
+      "repository": "git@github.com:ldapjs/dn.git"
+    },
+    {
+      "name": "@ldapjs/filter",
+      "version": "2.1.1",
+      "license": "MIT",
+      "repository": "git@github.com:ldapjs/filter.git"
+    },
+    {
+      "name": "@ldapjs/messages",
+      "version": "1.3.0",
+      "license": "MIT",
+      "repository": "git@github.com:ldapjs/messages.git"
+    },
+    {
+      "name": "@ldapjs/protocol",
+      "version": "1.2.1",
+      "license": "MIT",
+      "repository": "git+ssh://git@github.com/ldapjs/protocol.git"
+    },
+    {
+      "name": "@next/env",
+      "version": "16.3.4",
+      "license": "MIT",
+      "repository": "https://github.com/vercel/next.js"
+    },
+    {
+      "name": "@swc/helpers",
+      "version": "0.5.23",
+      "license": "Apache-2.0",
+      "repository": "git+https://github.com/swc-project/swc.git"
+    },
+    {
+      "name": "abstract-logging",
+      "version": "2.0.1",
+      "license": "MIT",
+      "repository": "git+https://github.com/jsumners/abstract-logging.git"
+    },
+    {
+      "name": "assert-plus",
+      "version": "1.0.0",
+      "license": "MIT",
+      "repository": "https://github.com/mcavage/node-assert-plus.git"
+    },
+    {
+      "name": "backoff",
+      "version": "2.5.0",
+      "license": "MIT",
+      "repository": "https://github.com/MathieuTurcotte/node-backoff.git"
+    },
+    {
+      "name": "bcryptjs",
+      "version": "3.0.3",
+      "license": "BSD-3-Clause",
+      "repository": "https://github.com/dcodeIO/bcrypt.js.git"
+    },
+    {
+      "name": "better-sqlite3",
+      "version": "13.0.3",
+      "license": "MIT",
+      "repository": "git://github.com/WiseLibs/better-sqlite3.git"
+    },
+    {
+      "name": "client-only",
+      "version": "0.0.1",
+      "license": "MIT",
+      "repository": null
+    },
+    {
+      "name": "core-util-is",
+      "version": "1.0.2",
+      "license": "MIT",
+      "repository": "git://github.com/isaacs/core-util-is"
+    },
+    {
+      "name": "detect-libc",
+      "version": "2.1.2",
+      "license": "Apache-2.0",
+      "repository": "git://github.com/lovell/detect-libc.git"
+    },
+    {
+      "name": "extsprintf",
+      "version": "1.4.1",
+      "license": "MIT",
+      "repository": "https://github.com/davepacheco/node-extsprintf.git"
+    },
+    {
+      "name": "ldapjs",
+      "version": "3.0.7",
+      "license": "MIT",
+      "repository": "git://github.com/ldapjs/node-ldapjs.git"
+    },
+    {
+      "name": "next",
+      "version": "16.3.4",
+      "license": "MIT",
+      "repository": "vercel/next.js"
+    },
+    {
+      "name": "node-addon-api",
+      "version": "8.9.2",
+      "license": "MIT",
+      "repository": "git://github.com/nodejs/node-addon-api.git"
+    },
+    {
+      "name": "once",
+      "version": "1.4.0",
+      "license": "ISC",
+      "repository": "git://github.com/isaacs/once"
+    },
+    {
+      "name": "precond",
+      "version": "0.2.3",
+      "license": "\"See package\"",
+      "repository": "https://github.com/MathieuTurcotte/node-precond.git"
+    },
+    {
+      "name": "process-warning",
+      "version": "2.3.2",
+      "license": "MIT",
+      "repository": "git+https://github.com/fastify/process-warning.git"
+    },
+    {
+      "name": "react",
+      "version": "19.2.8",
+      "license": "MIT",
+      "repository": "https://github.com/react/react.git"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.2.8",
+      "license": "MIT",
+      "repository": "https://github.com/react/react.git"
+    },
+    {
+      "name": "semver",
+      "version": "7.8.5",
+      "license": "ISC",
+      "repository": "git+https://github.com/npm/node-semver.git"
+    },
+    {
+      "name": "sharp",
+      "version": "0.35.4",
+      "license": "Apache-2.0",
+      "repository": "git+https://github.com/lovell/sharp.git"
+    },
+    {
+      "name": "styled-jsx",
+      "version": "5.1.6",
+      "license": "MIT",
+      "repository": "vercel/styled-jsx"
+    },
+    {
+      "name": "vasync",
+      "version": "2.2.1",
+      "license": "MIT",
+      "repository": "https://github.com/joyent/node-vasync.git"
+    },
+    {
+      "name": "verror",
+      "version": "1.10.0",
+      "license": "MIT",
+      "repository": "git://github.com/davepacheco/node-verror.git"
+    },
+    {
+      "name": "wrappy",
+      "version": "1.0.2",
+      "license": "ISC",
+      "repository": "https://github.com/npm/wrappy"
+    }
+  ]
+}

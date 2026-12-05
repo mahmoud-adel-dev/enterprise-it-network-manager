@@ -4,6 +4,7 @@ import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
 import { createUser, changePassword, validatePasswordStrength } from '@/server/auth';
 import { auditAction } from '@/server/services/audit';
 import { revalidatePath } from 'next/cache';
@@ -15,7 +16,7 @@ export interface AdminUserActionResponse {
 
 export async function createUserAdminAction(formData: FormData): Promise<AdminUserActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'users.create'))) return { success: false, error: 'Unauthorized.' };
 
   const username = (formData.get('username') as string)?.trim().toLowerCase();
   const displayName = (formData.get('displayName') as string)?.trim();
@@ -59,7 +60,7 @@ export async function createUserAdminAction(formData: FormData): Promise<AdminUs
 
 export async function toggleUserEnabledAction(userId: string): Promise<AdminUserActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'users.disable'))) return { success: false, error: 'Unauthorized.' };
 
   if (userId === session.userId) {
     return { success: false, error: 'You cannot disable your own user account.' };
@@ -88,7 +89,7 @@ export async function toggleUserEnabledAction(userId: string): Promise<AdminUser
 
 export async function resetUserPasswordAction(formData: FormData): Promise<AdminUserActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'users.update'))) return { success: false, error: 'Unauthorized.' };
 
   const userId = (formData.get('userId') as string)?.trim();
   const newPassword = (formData.get('newPassword') as string) || '';

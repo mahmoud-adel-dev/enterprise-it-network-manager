@@ -29,7 +29,7 @@ public sealed class HardwareInventoryProvider(ILogger<HardwareInventoryProvider>
         string? serialNumber = null;
         long? totalMemoryBytes = null;
         string? loggedInUser = null;
-        var domainStatus = "WORKGROUP";
+        var domainStatus = "UNKNOWN";
         string? domainName = null;
 
         // Query Win32_ComputerSystem
@@ -50,10 +50,10 @@ public sealed class HardwareInventoryProvider(ILogger<HardwareInventoryProvider>
                     loggedInUser = obj["UserName"]?.ToString()?.Trim();
                     if (bool.TryParse(obj["PartOfDomain"]?.ToString(), out var partOfDomain) && partOfDomain)
                     {
-                        domainStatus = "JOINED";
+                        domainStatus = "DOMAIN_JOINED";
                         domainName = obj["Domain"]?.ToString()?.Trim();
                     }
-                    else
+                    else if (bool.TryParse(obj["PartOfDomain"]?.ToString(), out var isMember) && !isMember)
                     {
                         domainStatus = "WORKGROUP";
                         domainName = obj["Domain"]?.ToString()?.Trim();
@@ -280,10 +280,10 @@ public sealed class HardwareInventoryProvider(ILogger<HardwareInventoryProvider>
         }
 
         string? loggedInUser = null;
-        var domainStatus = "WORKGROUP";
+        var domainStatus = "UNKNOWN";
         string? domainName = null;
         var operatingSystem = "Windows";
-        var operatingSystemEdition = "Pro";
+        var operatingSystemEdition = "Unknown";
         var osVersion = Environment.OSVersion.Version.ToString();
         var osBuild = Environment.OSVersion.Version.Build.ToString();
         var architecture = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
@@ -296,6 +296,7 @@ public sealed class HardwareInventoryProvider(ILogger<HardwareInventoryProvider>
                 using (obj)
                 {
                     operatingSystem = obj["Caption"]?.ToString()?.Trim() ?? operatingSystem;
+                    operatingSystemEdition = operatingSystem;
                     osBuild = obj["BuildNumber"]?.ToString()?.Trim() ?? osBuild;
                     osVersion = obj["Version"]?.ToString()?.Trim() ?? osVersion;
                 }
@@ -316,11 +317,12 @@ public sealed class HardwareInventoryProvider(ILogger<HardwareInventoryProvider>
                     loggedInUser = obj["UserName"]?.ToString()?.Trim();
                     if (bool.TryParse(obj["PartOfDomain"]?.ToString(), out var partOfDomain) && partOfDomain)
                     {
-                        domainStatus = "JOINED";
+                        domainStatus = "DOMAIN_JOINED";
                         domainName = obj["Domain"]?.ToString()?.Trim();
                     }
-                    else
+                    else if (bool.TryParse(obj["PartOfDomain"]?.ToString(), out var isMember) && !isMember)
                     {
+                        domainStatus = "WORKGROUP";
                         domainName = obj["Domain"]?.ToString()?.Trim();
                     }
                 }

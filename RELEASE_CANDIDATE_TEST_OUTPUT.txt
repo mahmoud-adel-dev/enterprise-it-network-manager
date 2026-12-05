@@ -1,0 +1,520 @@
+TAP version 13
+# (node:1147) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: AD domain helpers derive Base DN, endpoints, and UPNs properly
+ok 1 - AD domain helpers derive Base DN, endpoints, and UPNs properly
+  ---
+  duration_ms: 4.439218
+  type: 'test'
+  ...
+# Subtest: SlidingWindowRateLimiter enforces limits and sliding recovery
+ok 2 - SlidingWindowRateLimiter enforces limits and sliding recovery
+  ---
+  duration_ms: 0.408226
+  type: 'test'
+  ...
+# (node:1148) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: parses VLAN and access port
+ok 3 - parses VLAN and access port
+  ---
+  duration_ms: 6.573803
+  type: 'test'
+  ...
+# Subtest: trunk parsed without inventing live status
+ok 4 - trunk parsed without inventing live status
+  ---
+  duration_ms: 0.419815
+  type: 'test'
+  ...
+# Subtest: does not expose secret statements in summary
+ok 5 - does not expose secret statements in summary
+  ---
+  duration_ms: 0.360054
+  type: 'test'
+  ...
+# Subtest: scope resets at global configuration
+ok 6 - scope resets at global configuration
+  ---
+  duration_ms: 0.162406
+  type: 'test'
+  ...
+# Subtest: invalid vlan not represented
+ok 7 - invalid vlan not represented
+  ---
+  duration_ms: 0.302137
+  type: 'test'
+  ...
+# Subtest: duplicate ports generate warning
+ok 8 - duplicate ports generate warning
+  ---
+  duration_ms: 0.171028
+  type: 'test'
+  ...
+# Subtest: reject unrelated input
+ok 9 - reject unrelated input
+  ---
+  duration_ms: 0.349849
+  type: 'test'
+  ...
+# Subtest: reject binary
+ok 10 - reject binary
+  ---
+  duration_ms: 0.194143
+  type: 'test'
+  ...
+# Subtest: reject oversized input
+ok 11 - reject oversized input
+  ---
+  duration_ms: 1.40976
+  type: 'test'
+  ...
+# Subtest: no change
+ok 12 - no change
+  ---
+  duration_ms: 0.636863
+  type: 'test'
+  ...
+# Subtest: reports modified interface
+ok 13 - reports modified interface
+  ---
+  duration_ms: 0.333925
+  type: 'test'
+  ...
+# Subtest: reject 8.8.8.8
+ok 14 - reject 8.8.8.8
+  ---
+  duration_ms: 0.268596
+  type: 'test'
+  ...
+# Subtest: reject 127.0.0.1
+ok 15 - reject 127.0.0.1
+  ---
+  duration_ms: 0.093231
+  type: 'test'
+  ...
+# Subtest: reject 192.168.01.1
+ok 16 - reject 192.168.01.1
+  ---
+  duration_ms: 0.080742
+  type: 'test'
+  ...
+# Subtest: reject 192.168.1.2
+ok 17 - reject 192.168.1.2
+  ---
+  duration_ms: 0.085018
+  type: 'test'
+  ...
+# Subtest: reject 192.168.1.1:443
+ok 18 - reject 192.168.1.1:443
+  ---
+  duration_ms: 0.056565
+  type: 'test'
+  ...
+# Subtest: reject 192.168.1.1/path
+ok 19 - reject 192.168.1.1/path
+  ---
+  duration_ms: 0.050967
+  type: 'test'
+  ...
+# Subtest: reject 169.254.169.254
+ok 20 - reject 169.254.169.254
+  ---
+  duration_ms: 0.115965
+  type: 'test'
+  ...
+# Subtest: accept explicit approved management IP
+ok 21 - accept explicit approved management IP
+  ---
+  duration_ms: 0.11927
+  type: 'test'
+  ...
+# Subtest: reject absent allowlist
+ok 22 - reject absent allowlist
+  ---
+  duration_ms: 0.091098
+  type: 'test'
+  ...
+# Subtest: key required
+ok 23 - key required
+  ---
+  duration_ms: 0.115605
+  type: 'test'
+  ...
+# Subtest: encrypt and roundtrip exact UTF8
+ok 24 - encrypt and roundtrip exact UTF8
+  ---
+  duration_ms: 1.134174
+  type: 'test'
+  ...
+# Subtest: unique IV
+ok 25 - unique IV
+  ---
+  duration_ms: 0.4631
+  type: 'test'
+  ...
+# Subtest: reject wrong key
+ok 26 - reject wrong key
+  ---
+  duration_ms: 0.380305
+  type: 'test'
+  ...
+# Subtest: reject wrong switch/snapshot context
+ok 27 - reject wrong switch/snapshot context
+  ---
+  duration_ms: 0.227955
+  type: 'test'
+  ...
+# Subtest: reject altered authentication tag
+ok 28 - reject altered authentication tag
+  ---
+  duration_ms: 0.469129
+  type: 'test'
+  ...
+# Subtest: hash reflects exact content
+ok 29 - hash reflects exact content
+  ---
+  duration_ms: 0.54322
+  type: 'test'
+  ...
+# (node:1149) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: legacy joined contract normalizes
+ok 30 - legacy joined contract normalizes
+  ---
+  duration_ms: 1.608931
+  type: 'test'
+  ...
+# Subtest: new joined contract normalizes
+ok 31 - new joined contract normalizes
+  ---
+  duration_ms: 0.253273
+  type: 'test'
+  ...
+# Subtest: unknown does not become workgroup
+ok 32 - unknown does not become workgroup
+  ---
+  duration_ms: 0.09264
+  type: 'test'
+  ...
+# Subtest: workgroup remains workgroup
+ok 33 - workgroup remains workgroup
+  ---
+  duration_ms: 0.077737
+  type: 'test'
+  ...
+# Subtest: approved recent Pro workstation is a preliminary candidate
+ok 34 - approved recent Pro workstation is a preliminary candidate
+  ---
+  duration_ms: 0.822403
+  type: 'test'
+  ...
+# Subtest: blocks unapproved
+ok 35 - blocks unapproved
+  ---
+  duration_ms: 0.395748
+  type: 'test'
+  ...
+# Subtest: blocks unmanaged
+ok 36 - blocks unmanaged
+  ---
+  duration_ms: 0.081543
+  type: 'test'
+  ...
+# Subtest: blocks uninstalled
+ok 37 - blocks uninstalled
+  ---
+  duration_ms: 0.141834
+  type: 'test'
+  ...
+# Subtest: blocks offline
+ok 38 - blocks offline
+  ---
+  duration_ms: 0.221905
+  type: 'test'
+  ...
+# Subtest: blocks stale
+ok 39 - blocks stale
+  ---
+  duration_ms: 0.56922
+  type: 'test'
+  ...
+# Subtest: blocks future
+ok 40 - blocks future
+  ---
+  duration_ms: 0.143366
+  type: 'test'
+  ...
+# Subtest: blocks noInventory
+ok 41 - blocks noInventory
+  ---
+  duration_ms: 0.060371
+  type: 'test'
+  ...
+# Subtest: blocks staleInventory
+ok 42 - blocks staleInventory
+  ---
+  duration_ms: 0.071628
+  type: 'test'
+  ...
+# Subtest: blocks alreadyJoined
+ok 43 - blocks alreadyJoined
+  ---
+  duration_ms: 0.124978
+  type: 'test'
+  ...
+# Subtest: blocks unknown
+ok 44 - blocks unknown
+  ---
+  duration_ms: 1.287095
+  type: 'test'
+  ...
+# Subtest: blocks home
+ok 45 - blocks home
+  ---
+  duration_ms: 0.074603
+  type: 'test'
+  ...
+# Subtest: blocks server
+ok 46 - blocks server
+  ---
+  duration_ms: 0.03955
+  type: 'test'
+  ...
+# Subtest: blocks unconfirmedEdition
+ok 47 - blocks unconfirmedEdition
+  ---
+  duration_ms: 0.031668
+  type: 'test'
+  ...
+# Subtest: Windows 7 blocked in modern agent workflow
+ok 48 - Windows 7 blocked in modern agent workflow
+  ---
+  duration_ms: 0.066891
+  type: 'test'
+  ...
+# Subtest: Windows 10 Pro still eligible
+ok 49 - Windows 10 Pro still eligible
+  ---
+  duration_ms: 0.06002
+  type: 'test'
+  ...
+# (node:1168) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: allows valid job transitions and blocks invalid ones
+ok 50 - allows valid job transitions and blocks invalid ones
+  ---
+  duration_ms: 1.546427
+  type: 'test'
+  ...
+# Subtest: computes bounded exponential backoff
+ok 51 - computes bounded exponential backoff
+  ---
+  duration_ms: 0.140072
+  type: 'test'
+  ...
+# Subtest: evaluates lease expiration into EXPIRED vs DEAD_LETTER without marking SUCCESS
+ok 52 - evaluates lease expiration into EXPIRED vs DEAD_LETTER without marking SUCCESS
+  ---
+  duration_ms: 0.206883
+  type: 'test'
+  ...
+# (node:1169) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: allows 192.168.10.0/24
+ok 53 - allows 192.168.10.0/24
+  ---
+  duration_ms: 1.265732
+  type: 'test'
+  ...
+# Subtest: allows 192.168.10.128/25
+ok 54 - allows 192.168.10.128/25
+  ---
+  duration_ms: 0.152451
+  type: 'test'
+  ...
+# Subtest: allows 10.2.8.0/24
+ok 55 - allows 10.2.8.0/24
+  ---
+  duration_ms: 0.120492
+  type: 'test'
+  ...
+# Subtest: allows 10.2.8.1/32
+ok 56 - allows 10.2.8.1/32
+  ---
+  duration_ms: 0.177087
+  type: 'test'
+  ...
+# Subtest: blocks 192.168.11.0/24
+ok 57 - blocks 192.168.11.0/24
+  ---
+  duration_ms: 0.249807
+  type: 'test'
+  ...
+# Subtest: blocks 10.2.0.0/16
+ok 58 - blocks 10.2.0.0/16
+  ---
+  duration_ms: 0.093311
+  type: 'test'
+  ...
+# Subtest: blocks 192.168.10.1/24
+ok 59 - blocks 192.168.10.1/24
+  ---
+  duration_ms: 0.156717
+  type: 'test'
+  ...
+# Subtest: blocks 192.168.999.0/24
+ok 60 - blocks 192.168.999.0/24
+  ---
+  duration_ms: 0.08594
+  type: 'test'
+  ...
+# Subtest: blocks 8.8.8.0/24
+ok 61 - blocks 8.8.8.0/24
+  ---
+  duration_ms: 0.331701
+  type: 'test'
+  ...
+# Subtest: blocks 127.0.0.0/24
+ok 62 - blocks 127.0.0.0/24
+  ---
+  duration_ms: 0.365282
+  type: 'test'
+  ...
+# Subtest: blocks 192.168.10.0/24,10.2.8.0/24
+ok 63 - blocks 192.168.10.0/24,10.2.8.0/24
+  ---
+  duration_ms: 0.140572
+  type: 'test'
+  ...
+# Subtest: fails closed without allowlist
+ok 64 - fails closed without allowlist
+  ---
+  duration_ms: 0.115765
+  type: 'test'
+  ...
+# Subtest: fails closed on invalid allowlist
+ok 65 - fails closed on invalid allowlist
+  ---
+  duration_ms: 0.110147
+  type: 'test'
+  ...
+# Subtest: host counts
+ok 66 - host counts
+  ---
+  duration_ms: 1.063176
+  type: 'test'
+  ...
+# (node:1182) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Multi-locale Windows ping outputs classify alive vs unreachable vs timeout accurately without IP suffix false-matches
+ok 67 - Multi-locale Windows ping outputs classify alive vs unreachable vs timeout accurately without IP suffix false-matches
+  ---
+  duration_ms: 3.075948
+  type: 'test'
+  ...
+# Subtest: Topology builder deduplicates bidirectional links, tracks stale links, and supports PHYSICAL/LOGICAL/VLAN modes
+ok 68 - Topology builder deduplicates bidirectional links, tracks stale links, and supports PHYSICAL/LOGICAL/VLAN modes
+  ---
+  duration_ms: 1.304221
+  type: 'test'
+  ...
+# (node:1189) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: diagnostics require request id and real observation timestamp
+ok 69 - diagnostics require request id and real observation timestamp
+  ---
+  duration_ms: 1.382319
+  type: 'test'
+  ...
+# Subtest: diagnostic correlation blocks unknown, wrong device/type, stale and terminal reports
+ok 70 - diagnostic correlation blocks unknown, wrong device/type, stale and terminal reports
+  ---
+  duration_ms: 0.352392
+  type: 'test'
+  ...
+# Subtest: legacy installed-hotfix reports never imply patch compliance or zero missing updates
+ok 71 - legacy installed-hotfix reports never imply patch compliance or zero missing updates
+  ---
+  duration_ms: 0.236587
+  type: 'test'
+  ...
+# Subtest: a string false is not interpreted as reachable
+ok 72 - a string false is not interpreted as reachable
+  ---
+  duration_ms: 0.25118
+  type: 'test'
+  ...
+# Subtest: renewal never shortens lease and expired or absent lease cannot remain active
+ok 73 - renewal never shortens lease and expired or absent lease cannot remain active
+  ---
+  duration_ms: 0.503641
+  type: 'test'
+  ...
+# Subtest: actual diagnostic SQL, pre-0003: mismatched/duplicate results rejected, failure retained
+ok 74 - actual diagnostic SQL, pre-0003: mismatched/duplicate results rejected, failure retained
+  ---
+  duration_ms: 54.902659
+  type: 'test'
+  ...
+# Subtest: actual diagnostic SQL, post-0003: mismatched/duplicate results rejected, failure retained
+ok 75 - actual diagnostic SQL, post-0003: mismatched/duplicate results rejected, failure retained
+  ---
+  duration_ms: 33.508482
+  type: 'test'
+  ...
+# Subtest: legacy session revocation survives migration into native table
+ok 76 - legacy session revocation survives migration into native table
+  ---
+  duration_ms: 130.787153
+  type: 'test'
+  ...
+# (node:1196) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:1196) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# Subtest: real SQL: snapshot, isolation, approval, post-change review and audit
+ok 77 - real SQL: snapshot, isolation, approval, post-change review and audit
+  ---
+  duration_ms: 9.704585
+  type: 'test'
+  ...
+# (node:1203) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: never fabricates connections for unattached endpoints
+ok 78 - never fabricates connections for unattached endpoints
+  ---
+  duration_ms: 13.295841
+  type: 'test'
+  ...
+# Subtest: clusters 500 endpoints per switch safely when collapsed
+ok 79 - clusters 500 endpoints per switch safely when collapsed
+  ---
+  duration_ms: 1.871448
+  type: 'test'
+  ...
+# (node:1210) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: assesses Windows 7, Home, Server, and Win 11 Pro correctly
+ok 80 - assesses Windows 7, Home, Server, and Win 11 Pro correctly
+  ---
+  duration_ms: 3.033033
+  type: 'test'
+  ...
+# Subtest: detects duplicate hostnames, workgroup, disabled, and stale AD records
+ok 81 - detects duplicate hostnames, workgroup, disabled, and stale AD records
+  ---
+  duration_ms: 1.112752
+  type: 'test'
+  ...
+1..81
+# tests 81
+# suites 0
+# pass 81
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 928.255552
+
+=== SOURCE SYNTAX ===
+{ files: 168, errors: 0 }

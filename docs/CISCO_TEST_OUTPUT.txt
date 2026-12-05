@@ -1,0 +1,382 @@
+TAP version 13
+# (node:2064) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: parses VLAN and access port
+ok 1 - parses VLAN and access port
+  ---
+  duration_ms: 11.093671
+  type: 'test'
+  ...
+# Subtest: trunk parsed without inventing live status
+ok 2 - trunk parsed without inventing live status
+  ---
+  duration_ms: 0.611477
+  type: 'test'
+  ...
+# Subtest: does not expose secret statements in summary
+ok 3 - does not expose secret statements in summary
+  ---
+  duration_ms: 0.635372
+  type: 'test'
+  ...
+# Subtest: scope resets at global configuration
+ok 4 - scope resets at global configuration
+  ---
+  duration_ms: 0.311769
+  type: 'test'
+  ...
+# Subtest: invalid vlan not represented
+ok 5 - invalid vlan not represented
+  ---
+  duration_ms: 0.53361
+  type: 'test'
+  ...
+# Subtest: duplicate ports generate warning
+ok 6 - duplicate ports generate warning
+  ---
+  duration_ms: 0.347173
+  type: 'test'
+  ...
+# Subtest: reject unrelated input
+ok 7 - reject unrelated input
+  ---
+  duration_ms: 0.520151
+  type: 'test'
+  ...
+# Subtest: reject binary
+ok 8 - reject binary
+  ---
+  duration_ms: 0.219036
+  type: 'test'
+  ...
+# Subtest: reject oversized input
+ok 9 - reject oversized input
+  ---
+  duration_ms: 3.780897
+  type: 'test'
+  ...
+# Subtest: no change
+ok 10 - no change
+  ---
+  duration_ms: 1.426525
+  type: 'test'
+  ...
+# Subtest: reports modified interface
+ok 11 - reports modified interface
+  ---
+  duration_ms: 0.487702
+  type: 'test'
+  ...
+# Subtest: reject 8.8.8.8
+ok 12 - reject 8.8.8.8
+  ---
+  duration_ms: 0.582622
+  type: 'test'
+  ...
+# Subtest: reject 127.0.0.1
+ok 13 - reject 127.0.0.1
+  ---
+  duration_ms: 0.117607
+  type: 'test'
+  ...
+# Subtest: reject 192.168.01.1
+ok 14 - reject 192.168.01.1
+  ---
+  duration_ms: 0.136603
+  type: 'test'
+  ...
+# Subtest: reject 192.168.1.2
+ok 15 - reject 192.168.1.2
+  ---
+  duration_ms: 0.161941
+  type: 'test'
+  ...
+# Subtest: reject 192.168.1.1:443
+ok 16 - reject 192.168.1.1:443
+  ---
+  duration_ms: 0.08276
+  type: 'test'
+  ...
+# Subtest: reject 192.168.1.1/path
+ok 17 - reject 192.168.1.1/path
+  ---
+  duration_ms: 0.069414
+  type: 'test'
+  ...
+# Subtest: reject 169.254.169.254
+ok 18 - reject 169.254.169.254
+  ---
+  duration_ms: 0.070098
+  type: 'test'
+  ...
+# Subtest: accept explicit approved management IP
+ok 19 - accept explicit approved management IP
+  ---
+  duration_ms: 0.117269
+  type: 'test'
+  ...
+# Subtest: reject absent allowlist
+ok 20 - reject absent allowlist
+  ---
+  duration_ms: 0.095103
+  type: 'test'
+  ...
+# Subtest: key required
+ok 21 - key required
+  ---
+  duration_ms: 0.123248
+  type: 'test'
+  ...
+# Subtest: encrypt and roundtrip exact UTF8
+ok 22 - encrypt and roundtrip exact UTF8
+  ---
+  duration_ms: 2.022631
+  type: 'test'
+  ...
+# Subtest: unique IV
+ok 23 - unique IV
+  ---
+  duration_ms: 0.782127
+  type: 'test'
+  ...
+# Subtest: reject wrong key
+ok 24 - reject wrong key
+  ---
+  duration_ms: 0.636716
+  type: 'test'
+  ...
+# Subtest: reject wrong switch/snapshot context
+ok 25 - reject wrong switch/snapshot context
+  ---
+  duration_ms: 0.306937
+  type: 'test'
+  ...
+# Subtest: reject altered authentication tag
+ok 26 - reject altered authentication tag
+  ---
+  duration_ms: 0.605948
+  type: 'test'
+  ...
+# Subtest: hash reflects exact content
+ok 27 - hash reflects exact content
+  ---
+  duration_ms: 1.116526
+  type: 'test'
+  ...
+# (node:2065) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: legacy joined contract normalizes
+ok 28 - legacy joined contract normalizes
+  ---
+  duration_ms: 2.092778
+  type: 'test'
+  ...
+# Subtest: new joined contract normalizes
+ok 29 - new joined contract normalizes
+  ---
+  duration_ms: 0.387054
+  type: 'test'
+  ...
+# Subtest: unknown does not become workgroup
+ok 30 - unknown does not become workgroup
+  ---
+  duration_ms: 0.245509
+  type: 'test'
+  ...
+# Subtest: workgroup remains workgroup
+ok 31 - workgroup remains workgroup
+  ---
+  duration_ms: 0.261716
+  type: 'test'
+  ...
+# Subtest: approved recent Pro workstation is a preliminary candidate
+ok 32 - approved recent Pro workstation is a preliminary candidate
+  ---
+  duration_ms: 1.924498
+  type: 'test'
+  ...
+# Subtest: blocks unapproved
+ok 33 - blocks unapproved
+  ---
+  duration_ms: 1.062779
+  type: 'test'
+  ...
+# Subtest: blocks unmanaged
+ok 34 - blocks unmanaged
+  ---
+  duration_ms: 0.230909
+  type: 'test'
+  ...
+# Subtest: blocks uninstalled
+ok 35 - blocks uninstalled
+  ---
+  duration_ms: 0.290278
+  type: 'test'
+  ...
+# Subtest: blocks offline
+ok 36 - blocks offline
+  ---
+  duration_ms: 0.897448
+  type: 'test'
+  ...
+# Subtest: blocks stale
+ok 37 - blocks stale
+  ---
+  duration_ms: 1.191098
+  type: 'test'
+  ...
+# Subtest: blocks future
+ok 38 - blocks future
+  ---
+  duration_ms: 0.578161
+  type: 'test'
+  ...
+# Subtest: blocks noInventory
+ok 39 - blocks noInventory
+  ---
+  duration_ms: 0.226295
+  type: 'test'
+  ...
+# Subtest: blocks staleInventory
+ok 40 - blocks staleInventory
+  ---
+  duration_ms: 0.239774
+  type: 'test'
+  ...
+# Subtest: blocks alreadyJoined
+ok 41 - blocks alreadyJoined
+  ---
+  duration_ms: 0.181447
+  type: 'test'
+  ...
+# Subtest: blocks unknown
+ok 42 - blocks unknown
+  ---
+  duration_ms: 0.185758
+  type: 'test'
+  ...
+# Subtest: blocks home
+ok 43 - blocks home
+  ---
+  duration_ms: 2.881231
+  type: 'test'
+  ...
+# Subtest: blocks server
+ok 44 - blocks server
+  ---
+  duration_ms: 0.091991
+  type: 'test'
+  ...
+# Subtest: blocks unconfirmedEdition
+ok 45 - blocks unconfirmedEdition
+  ---
+  duration_ms: 0.05831
+  type: 'test'
+  ...
+# Subtest: Windows 7 blocked in modern agent workflow
+ok 46 - Windows 7 blocked in modern agent workflow
+  ---
+  duration_ms: 0.124336
+  type: 'test'
+  ...
+# Subtest: Windows 10 Pro still eligible
+ok 47 - Windows 10 Pro still eligible
+  ---
+  duration_ms: 0.123605
+  type: 'test'
+  ...
+# (node:2066) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: allows 192.168.10.0/24
+ok 48 - allows 192.168.10.0/24
+  ---
+  duration_ms: 1.510736
+  type: 'test'
+  ...
+# Subtest: allows 192.168.10.128/25
+ok 49 - allows 192.168.10.128/25
+  ---
+  duration_ms: 0.244744
+  type: 'test'
+  ...
+# Subtest: allows 10.2.8.0/24
+ok 50 - allows 10.2.8.0/24
+  ---
+  duration_ms: 0.200522
+  type: 'test'
+  ...
+# Subtest: allows 10.2.8.1/32
+ok 51 - allows 10.2.8.1/32
+  ---
+  duration_ms: 0.541332
+  type: 'test'
+  ...
+# Subtest: blocks 192.168.11.0/24
+ok 52 - blocks 192.168.11.0/24
+  ---
+  duration_ms: 0.417542
+  type: 'test'
+  ...
+# Subtest: blocks 10.2.0.0/16
+ok 53 - blocks 10.2.0.0/16
+  ---
+  duration_ms: 0.276882
+  type: 'test'
+  ...
+# Subtest: blocks 192.168.10.1/24
+ok 54 - blocks 192.168.10.1/24
+  ---
+  duration_ms: 0.24395
+  type: 'test'
+  ...
+# Subtest: blocks 192.168.999.0/24
+ok 55 - blocks 192.168.999.0/24
+  ---
+  duration_ms: 0.128202
+  type: 'test'
+  ...
+# Subtest: blocks 8.8.8.0/24
+ok 56 - blocks 8.8.8.0/24
+  ---
+  duration_ms: 0.477828
+  type: 'test'
+  ...
+# Subtest: blocks 127.0.0.0/24
+ok 57 - blocks 127.0.0.0/24
+  ---
+  duration_ms: 0.472592
+  type: 'test'
+  ...
+# Subtest: blocks 192.168.10.0/24,10.2.8.0/24
+ok 58 - blocks 192.168.10.0/24,10.2.8.0/24
+  ---
+  duration_ms: 0.237903
+  type: 'test'
+  ...
+# Subtest: fails closed without allowlist
+ok 59 - fails closed without allowlist
+  ---
+  duration_ms: 0.170221
+  type: 'test'
+  ...
+# Subtest: fails closed on invalid allowlist
+ok 60 - fails closed on invalid allowlist
+  ---
+  duration_ms: 0.154451
+  type: 'test'
+  ...
+# Subtest: host counts
+ok 61 - host counts
+  ---
+  duration_ms: 1.121538
+  type: 'test'
+  ...
+1..61
+# tests 61
+# suites 0
+# pass 61
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 263.936146

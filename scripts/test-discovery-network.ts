@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {
+  isIpInCidr,
+  isPingReplyAlive,
   normalizeMacAddress,
   parseNeighborTable,
   parseNmapXml,
@@ -60,5 +62,33 @@ assert.equal(normalizeMacAddress('00:00:00:00:00:00'), undefined);
 assert.equal(normalizeMacAddress('FF:FF:FF:FF:FF:FF'), undefined);
 assert.equal(normalizeMacAddress('01:00:5E:00:00:FB'), undefined);
 assert.equal(normalizeMacAddress('invalid'), undefined);
+
+assert.equal(
+  isPingReplyAlive(
+    'Reply from 192.168.1.1: bytes=32 time=1ms TTL=64\n',
+    '192.168.1.1'
+  ),
+  true
+);
+assert.equal(
+  isPingReplyAlive(
+    '64 bytes from 192.168.1.5: icmp_seq=1 ttl=64 time=2.1 ms\n',
+    '192.168.1.5'
+  ),
+  true
+);
+assert.equal(
+  isPingReplyAlive(
+    'Reply from 192.168.1.22: Destination host unreachable.\n',
+    '192.168.1.15'
+  ),
+  false
+);
+assert.equal(
+  isPingReplyAlive('Request timed out.\n', '192.168.1.5'),
+  false
+);
+assert.equal(isIpInCidr('192.168.1.5', '192.168.1.0/24'), true);
+assert.equal(isIpInCidr('192.168.2.5', '192.168.1.0/24'), false);
 
 console.log('Discovery network parser tests passed.');

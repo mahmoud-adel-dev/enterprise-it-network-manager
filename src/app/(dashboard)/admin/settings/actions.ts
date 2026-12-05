@@ -4,6 +4,7 @@ import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
 import { auditAction } from '@/server/services/audit';
 import { revalidatePath } from 'next/cache';
 import bcrypt from 'bcryptjs';
@@ -17,7 +18,7 @@ export interface SettingsResponse {
 
 export async function saveSettingsAction(formData: FormData): Promise<SettingsResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'settings.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const settingsEntries = [
     { key: 'system.session_expiry_days', value: (formData.get('sessionExpiryDays') as string)?.trim() || '7', desc: 'Session expiration duration in days' },
@@ -65,7 +66,7 @@ export async function saveSettingsAction(formData: FormData): Promise<SettingsRe
 
 export async function generateEnrollmentTokenAction(formData: FormData): Promise<SettingsResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'settings.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const label = (formData.get('label') as string)?.trim() || 'Default Enrollment Key';
   const maxUses = parseInt((formData.get('maxUses') as string) || '100', 10);
@@ -106,7 +107,7 @@ export async function generateEnrollmentTokenAction(formData: FormData): Promise
 
 export async function revokeTokenAction(tokenId: string): Promise<SettingsResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'settings.manage'))) return { success: false, error: 'Unauthorized.' };
 
   try {
     await db.update(schema.enrollmentTokens).set({ enabled: false }).where(eq(schema.enrollmentTokens.id, tokenId));

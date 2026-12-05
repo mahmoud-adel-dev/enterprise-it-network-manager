@@ -54,7 +54,7 @@ try {
         if ($PSCmdlet.ShouldProcess($database, 'Create a consistent online SQLite backup')) {
             Invoke-EndpointManagerPnpm `
                 -ProjectRoot $root `
-                -PnpmArguments @('run', 'db:backup', '--', '--output', $databaseSnapshot)
+                -PnpmArguments @('run', 'db:backup', '--', '--output', $databaseSnapshot, '--source', $database)
         }
     }
 

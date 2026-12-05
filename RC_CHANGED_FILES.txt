@@ -1,0 +1,31 @@
+RC source changes relative to uploaded RAR
+Do not overwrite independently modified local source without merging.
+Original .env.local, database/WAL/SHM, pnpm-lock and pnpm-workspace unchanged; local data omitted from release.
+
+MODIFIED .env.example
+MODIFIED FINAL_RELEASE_ACCEPTANCE_CHECKLIST.md
+MODIFIED README.md
+ADDED    RELEASE_CANDIDATE_REVIEW.md
+ADDED    RELEASE_CANDIDATE_TEST_OUTPUT.txt
+MODIFIED REMAINING_BLOCKERS.md
+ADDED    UPGRADE_GUIDE_AR.md
+MODIFIED agent/src/EndpointManagementAgent/Diagnostics/DiagnosticCollector.cs
+MODIFIED agent/src/EndpointManagementAgent/Domain/AgentContracts.cs
+MODIFIED agent/src/EndpointManagementAgent/Worker.cs
+MODIFIED scripts/worker.cjs
+MODIFIED src/app/api/v1/agent/credentials/rotate/route.ts
+MODIFIED src/app/api/v1/agent/diagnostics/route.ts
+MODIFIED src/app/api/v1/agent/heartbeat/route.ts
+MODIFIED src/app/api/v1/agent/jobs/[id]/lease/route.ts
+MODIFIED src/app/api/v1/agent/jobs/[id]/status/route.ts
+MODIFIED src/lib/cisco-snmp-adapter.ts
+MODIFIED src/lib/endpoint-diagnostics.ts
+MODIFIED src/lib/job-state-machine.ts
+MODIFIED src/server/auth/session.ts
+MODIFIED src/server/services/cisco-monitor.ts
+MODIFIED src/server/services/endpoint-diagnostics.ts
+MODIFIED src/server/services/security-integrity.ts
+MODIFIED src/server/services/server-room.ts
+MODIFIED tests/phase3-verification.test.cjs
+ADDED    tests/release-candidate-regression.test.cjs
+ADDED    RC_CHANGED_FILES.txt

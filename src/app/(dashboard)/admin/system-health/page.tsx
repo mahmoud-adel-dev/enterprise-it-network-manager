@@ -43,7 +43,7 @@ export default async function SystemHealthPage() {
     const journalRes = sqlite.pragma('journal_mode') as Array<{ journal_mode: string }>;
     dbJournalMode = journalRes[0]?.journal_mode || 'wal';
 
-    const dbPath = path.resolve(process.env['DATABASE_PATH'] ?? './data/endpoint-manager.sqlite');
+    const dbPath = path.resolve(/*turbopackIgnore: true*/ process.env['DATABASE_PATH'] ?? './data/endpoint-manager.sqlite');
     if (fs.existsSync(dbPath)) {
       dbFileSize = fs.statSync(dbPath).size;
     }
@@ -64,7 +64,7 @@ export default async function SystemHealthPage() {
   let packageFolderExists = false;
   let totalPackageFiles = 0;
   let totalPackageBytes = 0;
-  const storagePath = path.resolve(process.env['PACKAGE_STORAGE_PATH'] ?? './data/packages');
+  const storagePath = path.resolve(/*turbopackIgnore: true*/ process.env['PACKAGE_STORAGE_PATH'] ?? './data/packages');
 
   try {
     if (fs.existsSync(storagePath)) {

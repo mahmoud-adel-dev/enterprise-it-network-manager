@@ -2,8 +2,11 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
 import { eq, and } from 'drizzle-orm';
+import { normalizeDomainStatus } from '@/lib/domain-readiness';
 import { authenticateAgent } from '@/server/auth/agent-auth';
 import { recordSystemEvent } from '@/server/services/audit';
+import { computeNextPollDelaySeconds } from '@/lib/job-state-machine';
+import { getPendingDiagnosticsForDevice } from '@/server/services/endpoint-diagnostics';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ code, message }, { status });
@@ -54,13 +57,20 @@ export async function POST(req: NextRequest) {
   }
 
   // Verify the device ID matches the authenticated agent's device
-  if (body.deviceId !== device.id) {
-    return errorResponse('AGENT_UNAUTHORIZED', 'Device ID mismatch.', 403);
+  if (!body || body.deviceId !== device.id || !body.hostname || typeof body.hostname !== 'string') {
+    return errorResponse('AGENT_UNAUTHORIZED', 'Device ID mismatch or invalid payload.', 403);
   }
 
+  if (body.hostname.length > 253 || typeof body.operatingSystem !== 'string' || !body.operatingSystem.trim() || body.operatingSystem.length > 256 ||
+      typeof body.agentVersion !== 'string' || body.agentVersion.length > 64 ||
+      !Number.isFinite(body.diskFreeBytes) || body.diskFreeBytes < 0) {
+    return errorResponse('INVALID_REQUEST', 'Invalid or oversized heartbeat fields.', 400);
+  }
+  const ips = Array.isArray(body.activeIpAddresses) ? body.activeIpAddresses.slice(0, 32) : [];
+  const macs = Array.isArray(body.macAddresses) ? body.macAddresses.slice(0, 32) : [];
   const wasOffline = device.onlineStatus === 'OFFLINE';
-  const primaryIp = body.activeIpAddresses[0];
-  const primaryMac = body.macAddresses[0];
+  const primaryIp = typeof ips[0] === 'string' ? ips[0] : undefined;
+  const primaryMac = typeof macs[0] === 'string' ? macs[0] : undefined;
   const osClassification = classifyOs(body.operatingSystem, body.operatingSystemEdition, body.osBuild);
 
   await db
@@ -70,14 +80,14 @@ export async function POST(req: NextRequest) {
       ipAddress: primaryIp,
       macAddress: primaryMac,
       operatingSystem: body.operatingSystem,
-      operatingSystemEdition: body.operatingSystemEdition,
+      operatingSystemEdition: device.lastInventoryAt ? undefined : body.operatingSystemEdition,
       osVersion: body.osVersion,
       osBuild: body.osBuild,
       osClassification,
       architecture: body.architecture,
       loggedInUser: body.loggedInUser,
       diskFree: body.diskFreeBytes,
-      domainStatus: body.domainStatus as typeof device.domainStatus,
+      domainStatus: normalizeDomainStatus(body.domainStatus),
       domainName: body.domainName,
       agentVersion: body.agentVersion,
       onlineStatus: 'ONLINE',
@@ -121,8 +131,16 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  return NextResponse.json({ 
+  if (device.managementStatus === 'QUARANTINED') return errorResponse('MANUAL_RECOVERY_REQUIRED','Existing quarantine requires independent review.',409);
+  const nextHeartbeatSeconds = computeNextPollDelaySeconds(60, 0.25);
+  const pendingDiagnostics =
+    device.approvalStatus === 'APPROVED' && device.managementStatus === 'MANAGED'
+      ? getPendingDiagnosticsForDevice(device.id)
+      : [];
+  return NextResponse.json({
     ok: true,
-    quarantined: device.managementStatus === 'QUARANTINED',
+    quarantined: false, // Safety build: never command isolation. Use only with new or confirmed non-isolated agents.
+    nextHeartbeatSeconds,
+    pendingDiagnostics,
   });
 }

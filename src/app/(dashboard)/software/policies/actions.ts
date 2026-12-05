@@ -4,6 +4,7 @@ import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
 import { auditAction } from '@/server/services/audit';
 import { revalidatePath } from 'next/cache';
 
@@ -14,7 +15,7 @@ export interface PolicyActionResponse {
 
 export async function createPolicyAction(formData: FormData): Promise<PolicyActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'policies.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const name = (formData.get('name') as string)?.trim();
   const description = (formData.get('description') as string)?.trim() || null;
@@ -73,7 +74,7 @@ export async function createPolicyAction(formData: FormData): Promise<PolicyActi
 
 export async function togglePolicyAction(policyId: string): Promise<PolicyActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'policies.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const policy = await db.select().from(schema.softwarePolicies).where(eq(schema.softwarePolicies.id, policyId)).get();
   if (!policy) return { success: false, error: 'Policy not found.' };
@@ -99,7 +100,7 @@ export async function togglePolicyAction(policyId: string): Promise<PolicyAction
 
 export async function deletePolicyAction(policyId: string): Promise<PolicyActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'policies.manage'))) return { success: false, error: 'Unauthorized.' };
 
   await db.delete(schema.softwarePolicies).where(eq(schema.softwarePolicies.id, policyId));
 
@@ -118,7 +119,7 @@ export async function deletePolicyAction(policyId: string): Promise<PolicyAction
 
 export async function evaluateComplianceAction(policyId?: string): Promise<PolicyActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'policies.manage'))) return { success: false, error: 'Unauthorized.' };
 
   try {
     if (policyId) {

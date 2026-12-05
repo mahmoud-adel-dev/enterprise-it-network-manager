@@ -4,7 +4,9 @@ import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
 import { auditAction } from '@/server/services/audit';
+import { encryptSnmpCommunity } from '@/server/services/snmp-crypto';
 import { revalidatePath } from 'next/cache';
 
 export interface InfrastructureActionResponse {
@@ -14,7 +16,7 @@ export interface InfrastructureActionResponse {
 
 export async function addNetworkDeviceAction(formData: FormData): Promise<InfrastructureActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'network.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const hostname = (formData.get('hostname') as string)?.trim() || null;
   const managementIp = (formData.get('managementIp') as string)?.trim();
@@ -38,6 +40,9 @@ export async function addNetworkDeviceAction(formData: FormData): Promise<Infras
     return { success: false, error: `A network device with IP ${managementIp} already exists.` };
   }
 
+  const encryptedCommunity =
+    snmpEnabled && snmpCommunity ? encryptSnmpCommunity(snmpCommunity, managementIp) : null;
+
   try {
     const [device] = await db.insert(schema.networkDevices).values({
       hostname,
@@ -50,9 +55,9 @@ export async function addNetworkDeviceAction(formData: FormData): Promise<Infras
       rack,
       snmpEnabled,
       snmpVersion: snmpEnabled ? snmpVersion : null,
-      snmpCommunity: snmpEnabled ? snmpCommunity : null,
-      status: 'ONLINE',
-      lastSeenAt: new Date(),
+      snmpCommunity: encryptedCommunity,
+      status: 'UNKNOWN',
+      lastSeenAt: null,
     }).returning({ id: schema.networkDevices.id });
 
     await auditAction({
@@ -75,12 +80,12 @@ export async function addNetworkDeviceAction(formData: FormData): Promise<Infras
 
 export async function deleteNetworkDeviceAction(deviceId: string): Promise<InfrastructureActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'network.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const dev = await db.select().from(schema.networkDevices).where(eq(schema.networkDevices.id, deviceId)).get();
   if (!dev) return { success: false, error: 'Device not found.' };
 
-  await db.delete(schema.networkDevices).where(eq(schema.networkDevices.id, deviceId));
+  try { await db.delete(schema.networkDevices).where(eq(schema.networkDevices.id, deviceId)); } catch { return { success: false, error: 'Device cannot be removed while linked records or configuration backups exist.' }; }
 
   await auditAction({
     action: 'NETWORK_DEVICE_DELETED',

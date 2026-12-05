@@ -40,9 +40,16 @@ export async function setupAction(_prev: SetupState, formData: FormData): Promis
   try {
     await bootstrapAdmin({ username, displayName, password });
   } catch (err: unknown) {
+    console.error('[setupAction] Failed to create administrator account:', err);
     const msg = err instanceof Error ? err.message : 'Unknown error';
     if (msg.includes('UNIQUE')) {
       return { fieldErrors: { username: 'Username already exists.' } };
+    }
+    if (msg.toLowerCase().includes('readonly')) {
+      return {
+        error:
+          'Database is read-only under the current Windows account permissions. Ensure the Enterprise Windows Service is running or run Desktop Console with write access to the configured data directory.',
+      };
     }
     return { error: 'Failed to create administrator account. Please try again.' };
   }

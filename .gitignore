@@ -11,6 +11,8 @@ yarn-error.log*
 /.next/
 /out/
 /dist/
+/build/
+/release/
 *.tsbuildinfo
 next-env.d.ts
 /.turbo/
@@ -24,6 +26,7 @@ next-env.d.ts
 /.nyc_output/
 
 # Runtime state (never commit inventories, packages, or SQLite files)
+/data/
 /data/*.sqlite
 /data/*.sqlite-*
 /data/*.db
@@ -33,6 +36,7 @@ next-env.d.ts
 /data/uploads/
 /logs/
 *.log
+*.rar
 
 # Local environment and secrets
 .env

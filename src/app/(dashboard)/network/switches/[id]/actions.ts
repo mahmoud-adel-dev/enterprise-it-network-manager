@@ -1,0 +1,12 @@
+'use server';
+import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
+import { approvedSwitch, saveSnapshot, createChange, updateChange } from '@/server/services/switch-manager';
+import { syncSwitchViaRestconf } from '@/server/services/cisco-monitor';
+import { auditAction } from '@/server/services/audit';
+import { revalidatePath } from 'next/cache';
+import { MAX_CONFIG_BYTES } from '@/lib/cisco-config';
+async function authorize(){const s=await getSession();if(!s||!await hasPermission(s.userId,'network.manage'))throw new Error('Unauthorized.');return s;}
+function msg(e:unknown){return e instanceof Error?e.message:'Operation failed.';}
+export async function switchAction(id:string,form:FormData){try{const s=await authorize();const op=form.get('operation');if(op==='import'){const file=form.get('file');if(!(file instanceof File)||file.size<1||file.size>MAX_CONFIG_BYTES)throw new Error('Choose a UTF-8 configuration file up to 512 KiB.');const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());saveSnapshot(id,String(form.get('kind')),text,s);}else if(op==='propose'){createChange(id,String(form.get('baseline')),String(form.get('proposal')??''),s);}else if(op==='review'){updateChange(id,String(form.get('change')),String(form.get('decision')),String(form.get('verification')??''),s);}else throw new Error('Unknown action.');revalidatePath('/network/switches/'+id);return {ok:true,message:'Saved. No configuration was sent to the switch.'};}catch(e){return {ok:false,message:msg(e)};}}
+export async function queryInterfaces(id:string,form:FormData){let userId:string|undefined;try{const s=await authorize();userId=s.userId;approvedSwitch(id);const {ports,persisted}=await syncSwitchViaRestconf({deviceId:id,username:String(form.get('username')??''),password:String(form.get('password')??''),operatorUserId:userId});await auditAction({action:'SWITCH_RESTCONF_READ',userId,resourceType:'NETWORK_DEVICE',resourceId:id,metadata:{count:ports.length,portsUpserted:persisted.portsUpserted}});revalidatePath('/network/switches/'+id);return {ok:true,message:`Read-only RESTCONF response synced (${ports.length} interfaces stored).`,ports};}catch(e){if(userId)await auditAction({action:'SWITCH_RESTCONF_READ',userId,resourceType:'NETWORK_DEVICE',resourceId:id,success:false});return {ok:false,message:msg(e),ports:[]};}}

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';" />
+  <title>About — Enterprise IT Network Manager</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #0F172A; color: #F8FAFC; padding: 24px; }
+    .top { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #334155; padding-bottom: 14px; }
+    .top img { width: 56px; height: 56px; border-radius: 12px; }
+    h1 { font-size: 17px; margin: 0; }
+    p.sub { font-size: 12px; color: #06B6D4; margin: 4px 0 0; }
+    .grid { margin: 16px 0; font-size: 12px; display: grid; gap: 8px; }
+    .row { display: flex; justify-content: space-between; border-bottom: 1px solid #1E293B; padding-bottom: 5px; gap: 10px; }
+    .k { color: #94A3B8; }
+    .v { font-family: Consolas, monospace; color: #E2E8F0; text-align: right; word-break: break-all; }
+    .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    button { background: #2563EB; color: #FFF; border: none; border-radius: 7px; padding: 8px 14px; cursor: pointer; font-size: 12px; font-weight: 600; }
+    button.sec { background: #334155; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <img src="./assets/app.png" alt="Logo" />
+    <div>
+      <h1>Enterprise IT Network Manager</h1>
+      <p class="sub">EIT Manager • Self-Contained Desktop &amp; LAN Console</p>
+    </div>
+  </div>
+  <div class="grid" id="meta"></div>
+  <div class="btns">
+    <button type="button" class="sec" onclick="window.eitDesktop.openAgentFolder()">Open Agent Installer Folder</button>
+    <button type="button" class="sec" onclick="window.eitDesktop.openLogsFolder()">Open Logs</button>
+    <button type="button" onclick="window.eitDesktop.closeWindow()">Close</button>
+  </div>
+  <script>
+    window.eitDesktop.getVersionInfo().then((info) => {
+      const rows = [
+        ['Version / Build', `v${info.version} (Build ${info.buildNumber})`],
+        ['Release Date', info.releaseDate],
+        ['Execution Mode', `${info.installMode} (Attached Service: ${info.attachedService ? 'Yes' : 'No'})`],
+        ['Local Endpoint', info.serverUrl],
+        ['Bundled Node.js', info.bundledNodeVersion],
+        ['Electron / Chromium', `${info.electronVersion} / ${info.chromiumVersion}`],
+        ['Data Directory', info.dataDir],
+      ];
+      document.getElementById('meta').innerHTML = rows
+        .map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+        .join('');
+    });
+  </script>
+</body>
+</html>

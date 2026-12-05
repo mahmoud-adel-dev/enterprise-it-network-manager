@@ -3,7 +3,8 @@
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { authenticateUser } from '@/server/auth';
-import { createSession } from '@/server/auth/session';
+import { createSession, getSession } from '@/server/auth/session';
+import { checkPersistentRateLimit, revokeSessionId } from '@/server/services/security-integrity';
 import { v4 as uuidv4 } from 'uuid';
 
 export interface LoginState {
@@ -22,6 +23,11 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   const hdrs = await headers();
   const sourceIp = hdrs.get('x-forwarded-for') ?? hdrs.get('x-real-ip') ?? undefined;
   const userAgent = hdrs.get('user-agent') ?? undefined;
+
+  const rateLimit = checkPersistentRateLimit(`login:${sourceIp ?? 'local'}`, 20, 5 * 60 * 1000);
+  if (!rateLimit.allowed) {
+    return { error: 'Too many login attempts from this address. Please wait a few minutes.' };
+  }
 
   const result = await authenticateUser(username, password, sourceIp, userAgent);
 
@@ -45,6 +51,11 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 
 export async function logoutAction(): Promise<void> {
   const { deleteSession } = await import('@/server/auth/session');
+  const current = await getSession();
+  if (current?.sessionId) {
+    const expMs = typeof current.exp === 'number' ? current.exp * 1000 : Date.now() + 24 * 60 * 60 * 1000;
+    revokeSessionId(current.sessionId, current.userId, 'USER_LOGOUT', expMs);
+  }
   await deleteSession();
   redirect('/login');
 }

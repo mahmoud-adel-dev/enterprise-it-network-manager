@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
+import { normalizeDomainStatus } from '@/lib/domain-readiness';
 import { authenticateAgent } from '@/server/auth/agent-auth';
 import { recordSystemEvent } from '@/server/services/audit';
 
@@ -86,7 +87,7 @@ export async function POST(req: NextRequest) {
       osClassification: inv.osClassification,
       architecture: inv.architecture,
       loggedInUser: inv.loggedInUser,
-      domainStatus: inv.domainStatus as typeof device.domainStatus,
+      domainStatus: normalizeDomainStatus(inv.domainStatus),
       domainName: inv.domainName,
       lastBootAt: inv.lastBootAt ? new Date(inv.lastBootAt) : undefined,
       lastInventoryAt: new Date(),

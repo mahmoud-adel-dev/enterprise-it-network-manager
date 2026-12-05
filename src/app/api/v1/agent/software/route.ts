@@ -35,11 +35,11 @@ export async function POST(req: NextRequest) {
     return errorResponse('INVALID_REQUEST', 'Invalid JSON body.', 400);
   }
 
-  if (body.deviceId !== device.id) {
-    return errorResponse('AGENT_UNAUTHORIZED', 'Device ID mismatch.', 403);
+  if (body.deviceId !== device.id || !Array.isArray(body.applications)) {
+    return errorResponse('AGENT_UNAUTHORIZED', 'Device ID mismatch or invalid applications list.', 403);
   }
 
-  const incoming = body.applications;
+  const incoming = body.applications.slice(0, 2000).filter((a) => a && typeof a.normalizedId === 'string' && typeof a.name === 'string');
   const incomingIds = incoming.map((a) => a.normalizedId);
 
   // Get existing software records for this device

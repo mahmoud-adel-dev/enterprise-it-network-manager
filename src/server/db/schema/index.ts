@@ -5,3 +5,5 @@ export * from './network';
 export * from './software';
 export * from './audit';
 export * from './notifications';
+
+export * from './switch-management';

@@ -1,17 +1,21 @@
 'use server';
 
 import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
 import { revalidatePath } from 'next/cache';
 import {
-  quarantineDevice,
-  unquarantineDevice,
-  blockDevice,
   unblockDevice,
   approveDevice,
   rejectDevice,
   getDevice,
 } from '@/server/repositories/devices';
+import { db } from '@/server/db';
+import * as schema from '@/server/db/schema';
+import { eq } from 'drizzle-orm';
 import { auditAction } from '@/server/services/audit';
+import { invalidateAgentAuthCache } from '@/server/auth/agent-auth';
+import { isAllowedDiagnosticType } from '@/lib/endpoint-diagnostics';
+import { requestEndpointDiagnostic } from '@/server/services/endpoint-diagnostics';
 
 export interface DeviceActionResponse {
   success: boolean;
@@ -27,38 +31,7 @@ export async function isolateDeviceAction(
   deviceId: string,
   reason?: string,
 ): Promise<DeviceActionResponse> {
-  const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
-
-  const device = await getDevice(deviceId);
-  if (!device) return { success: false, error: 'Device not found.' };
-
-  try {
-    await quarantineDevice(deviceId);
-
-    await auditAction({
-      action: 'DEVICE_QUARANTINED',
-      userId: session.userId,
-      usernameSnapshot: session.username,
-      resourceType: 'DEVICE',
-      resourceId: deviceId,
-      metadata: {
-        hostname: device.hostname,
-        ipAddress: device.ipAddress,
-        reason: reason || 'Manual security isolation by administrator',
-      },
-    });
-
-    revalidatePath('/devices');
-    revalidatePath(`/devices/${deviceId}`);
-    return {
-      success: true,
-      message: `Device ${device.hostname} has been quarantined and isolated from the corporate network.`,
-    };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Failed to isolate device.';
-    return { success: false, error: msg };
-  }
+  return { success: false, error: 'Isolation is disabled pending Windows firewall recovery tests.' };
 }
 
 /**
@@ -67,37 +40,7 @@ export async function isolateDeviceAction(
 export async function restoreDeviceNetworkAction(
   deviceId: string,
 ): Promise<DeviceActionResponse> {
-  const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
-
-  const device = await getDevice(deviceId);
-  if (!device) return { success: false, error: 'Device not found.' };
-
-  try {
-    await unquarantineDevice(deviceId);
-
-    await auditAction({
-      action: 'DEVICE_UNQUARANTINED',
-      userId: session.userId,
-      usernameSnapshot: session.username,
-      resourceType: 'DEVICE',
-      resourceId: deviceId,
-      metadata: {
-        hostname: device.hostname,
-        ipAddress: device.ipAddress,
-      },
-    });
-
-    revalidatePath('/devices');
-    revalidatePath(`/devices/${deviceId}`);
-    return {
-      success: true,
-      message: `Device ${device.hostname} network access has been restored to managed state.`,
-    };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Failed to restore network access.';
-    return { success: false, error: msg };
-  }
+  return {success:false,error:'Firewall recovery requires the approved independent recovery path; no network changes dispatched.'};
 }
 
 /**
@@ -107,38 +50,7 @@ export async function blockDeviceAction(
   deviceId: string,
   reason?: string,
 ): Promise<DeviceActionResponse> {
-  const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
-
-  const device = await getDevice(deviceId);
-  if (!device) return { success: false, error: 'Device not found.' };
-
-  try {
-    await blockDevice(deviceId);
-
-    await auditAction({
-      action: 'DEVICE_BLOCKED',
-      userId: session.userId,
-      usernameSnapshot: session.username,
-      resourceType: 'DEVICE',
-      resourceId: deviceId,
-      metadata: {
-        hostname: device.hostname,
-        ipAddress: device.ipAddress,
-        reason: reason || 'Access blocked by administrator',
-      },
-    });
-
-    revalidatePath('/devices');
-    revalidatePath(`/devices/${deviceId}`);
-    return {
-      success: true,
-      message: `Device ${device.hostname} has been blocked. Access credentials revoked.`,
-    };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Failed to block device.';
-    return { success: false, error: msg };
-  }
+  return { success: false, error: 'Blocking is disabled pending remote recovery tests.' };
 }
 
 /**
@@ -148,7 +60,7 @@ export async function unblockDeviceAction(
   deviceId: string,
 ): Promise<DeviceActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'devices.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const device = await getDevice(deviceId);
   if (!device) return { success: false, error: 'Device not found.' };
@@ -187,7 +99,7 @@ export async function approveDeviceAction(
   deviceId: string,
 ): Promise<DeviceActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'devices.approve'))) return { success: false, error: 'Unauthorized.' };
 
   const device = await getDevice(deviceId);
   if (!device) return { success: false, error: 'Device not found.' };
@@ -220,13 +132,14 @@ export async function rejectDeviceAction(
   deviceId: string,
 ): Promise<DeviceActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'devices.approve'))) return { success: false, error: 'Unauthorized.' };
 
   const device = await getDevice(deviceId);
   if (!device) return { success: false, error: 'Device not found.' };
 
   try {
     await rejectDevice(deviceId);
+    invalidateAgentAuthCache(device.agentId ?? undefined);
 
     await auditAction({
       action: 'DEVICE_REJECTED',
@@ -250,74 +163,97 @@ export async function rejectDeviceAction(
  * Trigger remote screen lock command.
  */
 export async function remoteLockAction(deviceId: string): Promise<DeviceActionResponse> {
-  const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
-
-  const device = await getDevice(deviceId);
-  if (!device) return { success: false, error: 'Device not found.' };
-
-  await auditAction({
-    action: 'REMOTE_LOCK_DISPATCHED',
-    userId: session.userId,
-    usernameSnapshot: session.username,
-    resourceType: 'DEVICE',
-    resourceId: deviceId,
-    metadata: { hostname: device.hostname },
-  });
-
-  return {
-    success: true,
-    message: `Remote lock command queued for endpoint ${device.hostname}.`,
-  };
+  return { success: false, error: 'Remote lock is not implemented.' };
 }
 
 /**
  * Trigger remote reboot command.
  */
 export async function remoteRebootAction(deviceId: string): Promise<DeviceActionResponse> {
-  const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
-
-  const device = await getDevice(deviceId);
-  if (!device) return { success: false, error: 'Device not found.' };
-
-  await auditAction({
-    action: 'REMOTE_REBOOT_DISPATCHED',
-    userId: session.userId,
-    usernameSnapshot: session.username,
-    resourceType: 'DEVICE',
-    resourceId: deviceId,
-    metadata: { hostname: device.hostname },
-  });
-
-  return {
-    success: true,
-    message: `Remote reboot command queued for endpoint ${device.hostname}.`,
-  };
+  return { success: false, error: 'Remote reboot is not implemented.' };
 }
 
 /**
- * Request immediate inventory telemetry refresh.
+ * Request immediate allowlisted inventory telemetry refresh from an enrolled approved Agent.
  */
 export async function remoteSyncInventoryAction(deviceId: string): Promise<DeviceActionResponse> {
+  return requestDiagnosticAction(deviceId, 'REFRESH_INVENTORY', '', 'Operator requested on-demand inventory refresh');
+}
+
+/**
+ * Queue an allowlisted non-disruptive diagnostic request for an approved Agent endpoint.
+ */
+export async function requestDiagnosticAction(
+  deviceId: string,
+  diagnosticType: string,
+  maintenanceWindow?: string,
+  reason?: string,
+): Promise<DeviceActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'devices.manage'))) {
+    return { success: false, error: 'Unauthorized.' };
+  }
+  if (!isAllowedDiagnosticType(diagnosticType)) {
+    return { success: false, error: 'Requested diagnostic type is not in the security allowlist.' };
+  }
+
+  try {
+    const req = await requestEndpointDiagnostic({
+      deviceId,
+      diagnosticType,
+      requestedByUserId: session.userId,
+      requestedByUsername: session.username,
+      maintenanceWindow,
+      reason,
+    });
+    revalidatePath(`/devices/${deviceId}`);
+    return {
+      success: true,
+      message: `Queued ${req.diagnosticType} (${req.id.slice(0, 8)}) for the next authenticated Agent poll.`,
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to queue diagnostic request.',
+    };
+  }
+}
+
+/**
+ * Remove a discovered or stale device record from inventory.
+ */
+export async function deleteDeviceAction(deviceId: string): Promise<DeviceActionResponse> {
+  const session = await getSession();
+  if (!session || !(await hasPermission(session.userId, 'devices.manage'))) {
+    return { success: false, error: 'Unauthorized.' };
+  }
 
   const device = await getDevice(deviceId);
   if (!device) return { success: false, error: 'Device not found.' };
 
-  await auditAction({
-    action: 'INVENTORY_SYNC_REQUESTED',
-    userId: session.userId,
-    usernameSnapshot: session.username,
-    resourceType: 'DEVICE',
-    resourceId: deviceId,
-    metadata: { hostname: device.hostname },
-  });
+  try {
+    await db.delete(schema.devices).where(eq(schema.devices.id, deviceId));
+    invalidateAgentAuthCache(device.agentId ?? undefined);
 
-  revalidatePath(`/devices/${deviceId}`);
-  return {
-    success: true,
-    message: `Immediate telemetry scan requested for ${device.hostname}.`,
-  };
+    await auditAction({
+      action: 'DEVICE_DELETED',
+      userId: session.userId,
+      usernameSnapshot: session.username,
+      resourceType: 'DEVICE',
+      resourceId: deviceId,
+      metadata: {
+        hostname: device.hostname,
+        ipAddress: device.ipAddress,
+        macAddress: device.macAddress,
+      },
+    });
+
+    revalidatePath('/devices');
+    revalidatePath('/devices/pending');
+    revalidatePath('/dashboard');
+    return { success: true, message: `Device ${device.hostname} removed.` };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Failed to delete device.';
+    return { success: false, error: msg };
+  }
 }

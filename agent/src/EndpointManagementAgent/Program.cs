@@ -4,6 +4,7 @@ using System.Security.Cryptography.X509Certificates;
 using EndpointManagementAgent;
 using EndpointManagementAgent.Api;
 using EndpointManagementAgent.Configuration;
+using EndpointManagementAgent.Diagnostics;
 using EndpointManagementAgent.Inventory;
 using EndpointManagementAgent.Jobs;
 using EndpointManagementAgent.Security;
@@ -24,6 +25,13 @@ builder.Services.AddWindowsService(options =>
 // 2. Configuration & Validation
 builder.Services.AddOptions<AgentOptions>()
     .Bind(builder.Configuration.GetSection(AgentOptions.SectionName));
+builder.Services.PostConfigure<AgentOptions>(options =>
+{
+    if (options.AllowedJobTypes.Count == 0)
+    {
+        options.AllowedJobTypes = AgentOptions.DefaultAllowedJobTypes;
+    }
+});
 builder.Services.AddSingleton<IValidateOptions<AgentOptions>, AgentOptionsValidator>();
 
 // 3. Core Services
@@ -35,6 +43,7 @@ builder.Services.AddSingleton<IPackageVerifier, PackageVerifier>();
 builder.Services.AddSingleton<IInstallerEngine, InstallerEngine>();
 builder.Services.AddSingleton<IDetectionRuleEvaluator, DetectionRuleEvaluator>();
 builder.Services.AddSingleton<IFirewallIsolationManager, FirewallIsolationManager>();
+builder.Services.AddSingleton<IDiagnosticCollector, DiagnosticCollector>();
 builder.Services.AddSingleton<IJobExecutor, JobExecutor>();
 
 // 4. API Client & HTTP Configuration

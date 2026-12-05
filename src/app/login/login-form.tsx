@@ -1,11 +1,12 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import Link from 'next/link';
 import { loginAction, type LoginState } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Eye, EyeOff, Loader2, LogIn, Monitor } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Loader2, LogIn, Monitor } from 'lucide-react';
 import { useLanguage, LanguageToggle } from '@/lib/i18n/language-context';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 
@@ -24,27 +25,37 @@ export function LoginForm({ setupComplete }: LoginFormProps) {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 relative">
-      {/* Top right language and theme switch */}
-      <div className="absolute top-4 end-4 flex items-center gap-2">
-        <LanguageToggle />
-        <ThemeToggle />
+      {/* Top navigation bar */}
+      <div className="absolute top-4 inset-x-4 flex items-center justify-between max-w-5xl mx-auto">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+        >
+          <ArrowLeft className={`size-3.5 ${isAr ? 'rotate-180' : ''}`} />
+          <span>{isAr ? 'الصفحة الرئيسية' : 'Back to Home'}</span>
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <LanguageToggle />
+          <ThemeToggle />
+        </div>
       </div>
 
       <div className="w-full max-w-sm">
         {/* Brand */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 mb-4 shadow-sm">
-            <Monitor className="w-7 h-7 text-primary" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl overflow-hidden bg-[#0F172A] border border-primary/30 mb-4 shadow-lg">
+            <img src="/logo.svg" alt="Enterprise IT Network Manager" className="w-16 h-16 object-contain" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">Endpoint Manager</h1>
+          <h1 className="text-2xl font-bold text-foreground">Enterprise IT Network Manager</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            {isAr ? 'المنظومة المؤسسية الموحدة' : 'Enterprise Management Platform'}
+            {isAr ? 'منظومة إدارة شبكات ونقاط نهاية المؤسسات (EIT Manager v2.0)' : 'EIT Manager — Enterprise Infrastructure Platform (v2.0)'}
           </p>
         </div>
 
         <div className="bg-card border rounded-xl p-6 shadow-xl">
           {setupComplete && (
-            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 text-sm text-emerald-400 mb-4">
+            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 text-sm text-emerald-600 dark:text-emerald-400 mb-4">
               {isAr ? '✓ تم إنشاء حساب المسؤول بنجاح. يرجى تسجيل الدخول.' : '✓ Administrator account created. Please sign in.'}
             </div>
           )}

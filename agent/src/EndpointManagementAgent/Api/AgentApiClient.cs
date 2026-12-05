@@ -19,7 +19,15 @@ public interface IAgentApiClient
 
     Task<IReadOnlyList<AgentJob>> PollJobsAsync(int maximumJobs, CancellationToken cancellationToken);
 
+    Task<AgentJobsPollResult> PollJobsWithScheduleAsync(int maximumJobs, CancellationToken cancellationToken);
+
+    Task<LeaseRenewalResponse> RenewJobLeaseAsync(Guid jobId, LeaseRenewalRequest request, CancellationToken cancellationToken);
+
     Task ReportJobStatusAsync(Guid jobId, JobStatusRequest request, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PendingDiagnosticDirective>> GetPendingDiagnosticsAsync(CancellationToken cancellationToken);
+
+    Task SubmitDiagnosticReportAsync(DiagnosticReportSubmission submission, CancellationToken cancellationToken);
 
     Task<CredentialRotationResponse> RotateCredentialAsync(CancellationToken cancellationToken);
 }
@@ -27,7 +35,7 @@ public interface IAgentApiClient
 public sealed class AgentApiClient(IHttpClientFactory httpClientFactory) : IAgentApiClient
 {
     public const string HttpClientName = "EndpointManagementApi";
-    internal static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
+    public static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
 
     public async Task<EnrollmentResponse> EnrollAsync(string enrollmentToken, EnrollmentRequest request, CancellationToken cancellationToken)
     {
@@ -62,6 +70,12 @@ public sealed class AgentApiClient(IHttpClientFactory httpClientFactory) : IAgen
 
     public async Task<IReadOnlyList<AgentJob>> PollJobsAsync(int maximumJobs, CancellationToken cancellationToken)
     {
+        var result = await PollJobsWithScheduleAsync(maximumJobs, cancellationToken).ConfigureAwait(false);
+        return result.Jobs;
+    }
+
+    public async Task<AgentJobsPollResult> PollJobsWithScheduleAsync(int maximumJobs, CancellationToken cancellationToken)
+    {
         if (maximumJobs is < 1 or > 10)
         {
             throw new ArgumentOutOfRangeException(nameof(maximumJobs));
@@ -70,7 +84,36 @@ public sealed class AgentApiClient(IHttpClientFactory httpClientFactory) : IAgen
         using var request = new HttpRequestMessage(HttpMethod.Get, $"api/v1/agent/jobs?limit={maximumJobs}");
         using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         var envelope = await ReadRequiredJsonAsync<AgentJobsResponse>(response, cancellationToken).ConfigureAwait(false);
-        return envelope.Jobs;
+        return new AgentJobsPollResult(envelope.Jobs, envelope.NextPollDelaySeconds);
+    }
+
+    public async Task<LeaseRenewalResponse> RenewJobLeaseAsync(Guid jobId, LeaseRenewalRequest request, CancellationToken cancellationToken)
+    {
+        if (jobId == Guid.Empty)
+        {
+            throw new ArgumentException("A non-empty job ID is required.", nameof(jobId));
+        }
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"api/v1/agent/jobs/{jobId:D}/lease")
+        {
+            Content = JsonContent.Create(request, options: SerializerOptions),
+        };
+        using var response = await Client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        return await ReadRequiredJsonAsync<LeaseRenewalResponse>(response, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<PendingDiagnosticDirective>> GetPendingDiagnosticsAsync(CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/agent/diagnostics");
+        using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        var envelope = await ReadRequiredJsonAsync<PendingDiagnosticsEnvelope>(response, cancellationToken).ConfigureAwait(false);
+        return envelope.Pending;
+    }
+
+    public Task SubmitDiagnosticReportAsync(DiagnosticReportSubmission submission, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(submission);
+        return SendJsonWithoutResponseAsync(HttpMethod.Post, "api/v1/agent/diagnostics", submission, cancellationToken);
     }
 
     public Task ReportJobStatusAsync(Guid jobId, JobStatusRequest request, CancellationToken cancellationToken)
@@ -171,5 +214,5 @@ public sealed class AgentApiClient(IHttpClientFactory httpClientFactory) : IAgen
         return options;
     }
 
-    private sealed record AgentJobsResponse(IReadOnlyList<AgentJob> Jobs);
+    private sealed record AgentJobsResponse(IReadOnlyList<AgentJob> Jobs, int? NextPollDelaySeconds = null);
 }

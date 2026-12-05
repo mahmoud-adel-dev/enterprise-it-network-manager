@@ -1,121 +1,99 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Activity,
-  ArrowDownUp,
-  ArrowRight,
-  BarChart3,
-  Calendar,
   CheckCircle2,
-  Cpu,
-  Download,
-  Filter,
-  Globe,
-  HardDrive,
+  ExternalLink,
   Layers,
-  Monitor,
   Network,
-  RefreshCw,
+  Radio,
   Server,
-  Shield,
   ShieldAlert,
   ShieldCheck,
   TrendingUp,
-  Workflow,
-  Zap,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { timeAgo } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import type { AnalyticsData, IpSlot } from '@/server/services/analytics';
 
-export function AnalyticsView() {
-  const { t, lang } = useLanguage();
+export function AnalyticsView({ data }: { data: AnalyticsData }) {
+  const router = useRouter();
+  const { lang } = useLanguage();
   const isAr = lang === 'ar';
 
-  const [timeRange, setTimeRange] = useState<'24h' | '7d' | '30d' | 'live'>('24h');
-  const [hoveredHour, setHoveredHour] = useState<number | null>(null);
-  const [hoveredIp, setHoveredIp] = useState<number | null>(null);
+  const [hoveredScanIdx, setHoveredScanIdx] = useState<number | null>(null);
+  const [selectedVlanKey, setSelectedVlanKey] = useState<string>(
+    data.vlanMatrices[0]?.key ?? ''
+  );
+  const [slotFilter, setSlotFilter] = useState<'ALL' | 'USED' | 'FREE'>('ALL');
+  const [hoveredSlot, setHoveredSlot] = useState<IpSlot | null>(null);
 
-  // Time-series mock data for 12 data points
-  const trafficPoints = [
-    { time: '00:00', rx: 1.2, tx: 0.8 },
-    { time: '02:00', rx: 0.9, tx: 0.6 },
-    { time: '04:00', rx: 0.7, tx: 0.5 },
-    { time: '06:00', rx: 1.5, tx: 1.1 },
-    { time: '08:00', rx: 3.8, tx: 2.7 },
-    { time: '10:00', rx: 4.8, tx: 3.4 },
-    { time: '12:00', rx: 4.2, tx: 3.1 },
-    { time: '14:00', rx: 4.6, tx: 3.5 },
-    { time: '16:00', rx: 3.9, tx: 2.9 },
-    { time: '18:00', rx: 2.8, tx: 2.1 },
-    { time: '20:00', rx: 2.1, tx: 1.6 },
-    { time: '22:00', rx: 1.7, tx: 1.2 },
-  ];
+  const selectedVlan = useMemo(
+    () =>
+      data.vlanMatrices.find((v) => v.key === selectedVlanKey) ??
+      data.vlanMatrices[0] ??
+      null,
+    [data.vlanMatrices, selectedVlanKey]
+  );
 
-  // SVG Area path generator
-  const width = 600;
-  const height = 180;
-  const maxVal = 6.0;
+  const visibleSlots = useMemo(() => {
+    if (!selectedVlan) return [];
+    if (slotFilter === 'USED') return selectedVlan.slots.filter((s) => s.status !== 'UNVERIFIED_UNRESPONSIVE');
+    if (slotFilter === 'FREE') return selectedVlan.slots.filter((s) => s.status === 'UNVERIFIED_UNRESPONSIVE');
+    return selectedVlan.slots;
+  }, [selectedVlan, slotFilter]);
 
-  const getX = (index: number) => (index / (trafficPoints.length - 1)) * width;
-  const getY = (val: number) => height - (val / maxVal) * height;
+  // SVG Chart geometry for scan history
+  const chartWidth = 600;
+  const chartHeight = 180;
+  const history = data.scanHistory;
+  const maxScanHosts = Math.max(
+    10,
+    ...history.map((s) => Math.max(s.hostsChecked, s.hostsResponded))
+  );
 
-  // Build SVG path for Rx (Inbound)
-  const rxPath = trafficPoints.reduce((acc, pt, i) => {
-    return `${acc} ${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(pt.rx)}`;
-  }, '');
+  const getScanX = (idx: number) =>
+    history.length <= 1 ? chartWidth / 2 : (idx / (history.length - 1)) * chartWidth;
+  const getScanY = (val: number) => chartHeight - (val / maxScanHosts) * (chartHeight - 16) - 8;
 
-  const rxAreaPath = `${rxPath} L ${width} ${height} L 0 ${height} Z`;
+  const respondedPath =
+    history.length > 0
+      ? history
+          .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${getScanX(i)} ${getScanY(pt.hostsResponded)}`)
+          .join(' ')
+      : '';
+  const respondedArea =
+    history.length > 1
+      ? `${respondedPath} L ${getScanX(history.length - 1)} ${chartHeight} L ${getScanX(0)} ${chartHeight} Z`
+      : '';
 
-  // Build SVG path for Tx (Outbound)
-  const txPath = trafficPoints.reduce((acc, pt, i) => {
-    return `${acc} ${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(pt.tx)}`;
-  }, '');
+  // OS Donut calculation (r=60 => circumference ~ 377)
+  const circumference = 2 * Math.PI * 60;
+  const osSegments = useMemo(() => {
+    const total = data.osDistribution.totalNodes;
+    if (total === 0) return [];
+    let offset = 0;
+    return data.osDistribution.slices.map((slice) => {
+      const length = (slice.count / total) * circumference;
+      const seg = { ...slice, length, offset };
+      offset -= length;
+      return seg;
+    });
+  }, [data.osDistribution, circumference]);
 
-  const txAreaPath = `${txPath} L ${width} ${height} L 0 ${height} Z`;
-
-  // Switch Port stats
-  const switches = [
-    {
-      name: 'Cisco Catalyst 9300-24T (Core)',
-      ip: '10.0.10.2',
-      activePorts: 20,
-      totalPorts: 24,
-      poeUsed: 184,
-      poeMax: 370,
-      utilization: 83,
-    },
-    {
-      name: 'MikroTik CRS328-24P-4S+ (Dist)',
-      ip: '10.0.10.3',
-      activePorts: 22,
-      totalPorts: 24,
-      poeUsed: 245,
-      poeMax: 450,
-      utilization: 91,
-    },
-    {
-      name: 'Ubiquiti EdgeSwitch 24 PoE (Access)',
-      ip: '10.0.20.2',
-      activePorts: 14,
-      totalPorts: 24,
-      poeUsed: 92,
-      poeMax: 250,
-      utilization: 58,
-    },
-  ];
-
-  // OS Distribution
-  const osData = [
-    { name: 'Windows 11 Enterprise', count: 16, pct: 50, color: '#0ea5e9' },
-    { name: 'Windows 10 Pro', count: 8, pct: 25, color: '#6366f1' },
-    { name: 'Windows Server 2022', count: 5, pct: 16, color: '#10b981' },
-    { name: 'RouterOS / Embedded', count: 3, pct: 9, color: '#f59e0b' },
-  ];
+  // AD Posture Gauge (r=45 => circumference ~ 283)
+  const gaugeCirc = 2 * Math.PI * 45;
+  const gaugeDashOffset =
+    gaugeCirc - (data.domainPosture.scorePct / 100) * gaugeCirc;
 
   return (
-    <div className="w-full space-y-8 px-4 sm:px-6 lg:px-8 py-6">
-      {/* 1. Header & Time Filter Bar */}
+    <div className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-6">
+      {/* 1. Header & Latest Scan Selector */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-5">
         <div>
           <div className="flex items-center gap-2.5">
@@ -123,422 +101,513 @@ export function AnalyticsView() {
               <Activity className="size-4" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              {t.analytics.title}
+              {isAr ? 'التحليلات وتوزيع عناوين الشبكة' : 'Analytics & IP Allocation'}
             </h1>
           </div>
           <p className="text-muted-foreground text-xs sm:text-sm mt-1">
-            {t.analytics.subtitle}
+            {isAr
+              ? 'إحصاءات حية مبنية دائماً على آخر فحص للشبكة، مع مصفوفة توزيع العناوين (IP) لكل VLAN.'
+              : 'Live telemetry driven by the latest network discovery scan and per-VLAN IP allocation.'}
           </p>
         </div>
 
-        {/* Time Range Selector */}
-        <div className="flex items-center gap-1.5 rounded-xl border border-border bg-card p-1 shadow-xs font-mono text-xs">
-          <button
-            type="button"
-            onClick={() => setTimeRange('24h')}
-            className={`rounded-lg px-3 py-1.5 transition-all ${
-              timeRange === '24h'
-                ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {t.analytics.timeRange.h24}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTimeRange('7d')}
-            className={`rounded-lg px-3 py-1.5 transition-all ${
-              timeRange === '7d'
-                ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {t.analytics.timeRange.d7}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTimeRange('30d')}
-            className={`rounded-lg px-3 py-1.5 transition-all ${
-              timeRange === '30d'
-                ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {t.analytics.timeRange.d30}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTimeRange('live')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-all ${
-              timeRange === 'live'
-                ? 'bg-emerald-500 text-white font-semibold shadow-xs'
-                : 'text-emerald-500 hover:bg-emerald-500/10'
-            }`}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-current animate-ping" />
-            <span>{t.analytics.timeRange.live}</span>
-          </button>
+        {/* Scan Selector (Always defaults to Latest Scan) */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {data.recentScans.length > 0 && (
+            <select
+              aria-label={isAr ? 'اختر الفحص' : 'Select discovery scan'}
+              value={data.activeScan?.id ?? ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                router.push(val ? `/analytics?scan=${val}` : '/analytics');
+              }}
+              className="h-9 px-3 rounded-xl border border-border bg-card text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring/50"
+            >
+              {data.recentScans.map((scan, idx) => (
+                <option key={scan.id} value={scan.id}>
+                  {idx === 0
+                    ? isAr
+                      ? `آخر فحص: ${scan.scopeName} (${scan.cidr})`
+                      : `Latest: ${scan.scopeName} (${scan.cidr})`
+                    : `${scan.scopeName} (${scan.cidr}) • ${scan.hostsResponded} ${isAr ? 'جهاز' : 'hosts'}`}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <Link href="/network/discovery">
+            <Button size="sm" variant="outline" className="gap-1.5 h-9">
+              <Radio className="size-3.5 text-primary" />
+              <span>{isAr ? 'إجراء فحص جديد' : 'Run New Scan'}</span>
+            </Button>
+          </Link>
         </div>
       </div>
 
-      {/* 2. Top Chart: Network Backbone Throughput (Line & Area Chart) */}
-      <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
+      {/* Active / Latest Scan Banner */}
+      {data.activeScan ? (
+        <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary/15 text-primary">
+              <Radio className="size-4" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-bold text-foreground">
+                  {data.activeScan.scopeName}
+                </span>
+                <Badge variant="outline" className="font-mono text-xs">
+                  {data.activeScan.cidr}
+                </Badge>
+                <Badge
+                  variant={
+                    data.activeScan.status === 'COMPLETED'
+                      ? 'success'
+                      : data.activeScan.status === 'FAILED'
+                        ? 'destructive'
+                        : 'secondary'
+                  }
+                  className="text-[10px]"
+                >
+                  {data.activeScan.status}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {isAr
+                  ? `تم فحص ${data.activeScan.hostsChecked} عنوان واستجاب ${data.activeScan.hostsResponded} جهاز • ${timeAgo(new Date(data.activeScan.createdAt))}`
+                  : `Checked ${data.activeScan.hostsChecked} IPs • ${data.activeScan.hostsResponded} responded • ${timeAgo(new Date(data.activeScan.createdAt))}`}
+              </p>
+            </div>
+          </div>
+
+          <Link href={`/devices?scan=${data.activeScan.id}`}>
+            <Button size="sm" variant="secondary" className="gap-1.5 text-xs">
+              <span>{isAr ? 'عرض أجهزة هذا الفحص' : 'View Scan Devices'}</span>
+              <ExternalLink className="size-3.5" />
+            </Button>
+          </Link>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-dashed border-border bg-muted/10 p-6 text-center space-y-2">
+          <Radio className="size-8 mx-auto text-muted-foreground/50" />
+          <p className="text-sm font-semibold text-foreground">
+            {isAr ? 'لم يتم تشغيل أي فحص للشبكة بعد' : 'No network discovery scans have run yet'}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {isAr
+              ? 'قم بتشغيل فحص الشبكة التلقائي لعرض إحصاءات آخر فحص وتوزيع الـ IPs.'
+              : 'Launch a network discovery scan to populate live scan analytics.'}
+          </p>
+          <Link href="/network/discovery" className="inline-block pt-1">
+            <Button size="sm" className="gap-1.5">
+              <Radio className="size-3.5" />
+              {isAr ? 'بدء فحص الشبكة الآن' : 'Start Network Scan'}
+            </Button>
+          </Link>
+        </div>
+      )}
+
+      {/* 2. Per-VLAN IP Allocation Matrix (Moved up as primary actionable matrix!) */}
+      <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 pb-4">
           <div>
-            <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-              <TrendingUp className="size-4 text-emerald-500" />
-              <span>{t.analytics.traffic.title}</span>
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {t.analytics.traffic.subtitle}
+            <h2 className="font-bold text-lg text-foreground flex items-center gap-2">
+              <Layers className="size-5 text-primary" />
+              <span>
+                {isAr
+                  ? 'مصفوفة توزيع عناوين IP لكل VLAN (المستخدمة والفارغة)'
+                  : 'Per-VLAN IP Allocation Matrix (Used & Free IPs)'}
+              </span>
+            </h2>
+            <p className="text-xs text-muted-foreground mt-1">
+              {isAr
+                ? 'اختر الـ VLAN لمعرفة عدد العناوين المستخدمة والفارغة بالتفصيل بناءً على آخر فحص وجرد الشبكة.'
+                : 'Select a VLAN to inspect used, reserved, and available IP addresses from the latest scan and inventory.'}
             </p>
           </div>
 
-          <div className="flex items-center gap-4 text-xs font-mono">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
-              <span className="text-muted-foreground">{t.analytics.traffic.inbound}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" />
-              <span className="text-muted-foreground">{t.analytics.traffic.outbound}</span>
-            </div>
-            <span className="hidden sm:inline-block rounded-md border border-border/70 bg-secondary/60 px-2 py-0.5 text-[11px] text-foreground font-semibold">
-              {t.analytics.traffic.peak}
-            </span>
-          </div>
+          <Link href="/network/vlans">
+            <Button variant="outline" size="sm" className="text-xs gap-1.5">
+              <Layers className="size-3.5" />
+              <span>{isAr ? 'إدارة شبكات VLAN' : 'Manage VLANs'}</span>
+            </Button>
+          </Link>
         </div>
 
-        {/* SVG Area Chart */}
-        <div className="relative w-full pt-2">
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-44 sm:h-56 overflow-visible"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <linearGradient id="rxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
-              </linearGradient>
-              <linearGradient id="txGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.25" />
-                <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.0" />
-              </linearGradient>
-            </defs>
+        {data.vlanMatrices.length === 0 ? (
+          <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground text-sm space-y-2">
+            <p className="font-medium text-foreground">
+              {isAr ? 'لا توجد شبكات VLAN أو نطاقات فحص مضافة بعد' : 'No VLANs or scanned subnets available yet'}
+            </p>
+            <p className="text-xs">
+              {isAr
+                ? 'أضف شبكة VLAN بنطاق Subnet (مثل 192.168.1.0/24) أو قم بتشغيل فحص شبكة لتظهر المصفوفة تلقائياً.'
+                : 'Add a VLAN with a CIDR subnet or run a network scan to inspect IP allocations.'}
+            </p>
+          </div>
+        ) : (
+          selectedVlan && (
+            <div className="space-y-4">
+              {/* VLAN Selector Tabs */}
+              <div className="flex flex-wrap items-center gap-2">
+                {data.vlanMatrices.map((vlan) => {
+                  const active = vlan.key === selectedVlan.key;
+                  return (
+                    <button
+                      key={vlan.key}
+                      type="button"
+                      onClick={() => {
+                        setSelectedVlanKey(vlan.key);
+                        setHoveredSlot(null);
+                      }}
+                      className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs transition-all ${
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground font-semibold shadow-sm'
+                          : 'border-border bg-secondary/40 text-foreground hover:bg-secondary'
+                      }`}
+                    >
+                      <span>
+                        {vlan.vlanNumber !== null
+                          ? `VLAN ${vlan.vlanNumber} — ${vlan.name}`
+                          : vlan.name}
+                      </span>
+                      <span
+                        className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
+                          active ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-background text-muted-foreground'
+                        }`}
+                      >
+                        {vlan.cidr}
+                      </span>
+                      <span
+                        className={`font-mono text-[11px] font-bold ${
+                          active ? 'text-primary-foreground' : 'text-emerald-600 dark:text-emerald-400'
+                        }`}
+                      >
+                        {vlan.usedCount}/{vlan.totalUsable}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Horizontal Grid lines */}
-            {[0, 1.5, 3.0, 4.5, 6.0].map((val, i) => (
-              <line
-                key={i}
-                x1="0"
-                y1={getY(val)}
-                x2={width}
-                y2={getY(val)}
-                stroke="currentColor"
-                className="text-border/40"
-                strokeDasharray="4 4"
-                strokeWidth="1"
-              />
-            ))}
+              {/* VLAN Summary Strip: Used vs Free vs Total */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="rounded-xl border border-border bg-secondary/20 p-3.5">
+                  <div className="text-xs text-muted-foreground">
+                    {isAr ? 'الشبكة / الـ VLAN المحدد' : 'Selected VLAN / Subnet'}
+                  </div>
+                  <div className="text-sm font-bold text-foreground mt-1 truncate">
+                    {selectedVlan.vlanNumber !== null
+                      ? `VLAN ${selectedVlan.vlanNumber} — ${selectedVlan.name}`
+                      : selectedVlan.name}
+                  </div>
+                  <div className="font-mono text-xs text-primary mt-0.5">{selectedVlan.cidr}</div>
+                </div>
 
-            {/* Area Fills */}
-            <path d={rxAreaPath} fill="url(#rxGrad)" />
-            <path d={txAreaPath} fill="url(#txGrad)" />
+                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3.5">
+                  <div className="text-xs text-muted-foreground">
+                    {isAr ? 'العناوين المستخدمة (محجوزة)' : 'Used / Allocated IPs'}
+                  </div>
+                  <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 font-mono">
+                    {selectedVlan.usedCount}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {selectedVlan.utilizationPct}% {isAr ? 'نسبة الإشغال' : 'utilized'}
+                  </div>
+                </div>
 
-            {/* Stroke Lines */}
-            <path d={rxPath} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" />
-            <path d={txPath} fill="none" stroke="#0ea5e9" strokeWidth="2" strokeLinecap="round" />
+                <div className="rounded-xl border border-sky-500/25 bg-sky-500/5 p-3.5">
+                  <div className="text-xs text-muted-foreground">
+                    {isAr ? 'العناوين الفارغة (المتاحة)' : 'Free / Available IPs'}
+                  </div>
+                  <div className="text-2xl font-extrabold text-sky-600 dark:text-sky-400 mt-0.5 font-mono">
+                    {selectedVlan.freeCount}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {100 - selectedVlan.utilizationPct}% {isAr ? 'متاح للتوزيع' : 'available'}
+                  </div>
+                </div>
 
-            {/* Data point dots */}
-            {trafficPoints.map((pt, i) => (
-              <g key={i}>
-                <circle
-                  cx={getX(i)}
-                  cy={getY(pt.rx)}
-                  r={hoveredHour === i ? 5 : 3}
-                  className="fill-emerald-500 stroke-background stroke-2 transition-all cursor-pointer"
-                  onMouseEnter={() => setHoveredHour(i)}
-                  onMouseLeave={() => setHoveredHour(null)}
-                />
-              </g>
-            ))}
-          </svg>
+                <div className="rounded-xl border border-border bg-secondary/20 p-3.5">
+                  <div className="text-xs text-muted-foreground">
+                    {isAr ? 'إجمالي العناوين القابلة للاستخدام' : 'Total Usable Pool'}
+                  </div>
+                  <div className="text-2xl font-extrabold text-foreground mt-0.5 font-mono">
+                    {selectedVlan.totalUsable}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground font-mono">
+                    {selectedVlan.gateway ? `GW: ${selectedVlan.gateway}` : 'RFC1918 Host Range'}
+                  </div>
+                </div>
+              </div>
 
-          {/* Time Labels */}
-          <div className="flex justify-between pt-2 text-[10px] font-mono text-muted-foreground border-t border-border/40">
-            {trafficPoints.map((pt, i) => (
-              <span key={i} className={i % 2 === 0 ? 'inline' : 'hidden sm:inline'}>
-                {pt.time}
-              </span>
-            ))}
+              {/* Filter & Legend Row */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 rounded-lg border border-border bg-secondary/30 p-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setSlotFilter('ALL')}
+                    className={`px-3 py-1 rounded-md transition-colors ${
+                      slotFilter === 'ALL'
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {isAr ? `الكل (${selectedVlan.totalUsable})` : `All (${selectedVlan.totalUsable})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlotFilter('USED')}
+                    className={`px-3 py-1 rounded-md transition-colors ${
+                      slotFilter === 'USED'
+                        ? 'bg-emerald-600 text-white font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {isAr ? `المستخدمة (${selectedVlan.usedCount})` : `Used (${selectedVlan.usedCount})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlotFilter('FREE')}
+                    className={`px-3 py-1 rounded-md transition-colors ${
+                      slotFilter === 'FREE'
+                        ? 'bg-sky-600 text-white font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {isAr ? `الفارغة (${selectedVlan.freeCount})` : `Free (${selectedVlan.freeCount})`}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-xs bg-sky-500" />
+                    <span className="text-muted-foreground">
+                      {isAr ? 'بوابة / سويتش' : 'Gateway / Infra'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
+                    <span className="text-muted-foreground">
+                      {isAr ? 'مُستخدم (مُدار)' : 'Used (Managed)'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-xs bg-amber-500" />
+                    <span className="text-muted-foreground">
+                      {isAr ? 'مُكتشف (بدون عميل)' : 'Discovered (Unmanaged)'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-xs bg-rose-500" />
+                    <span className="text-muted-foreground">
+                      {isAr ? 'معزول / مرفوض' : 'Quarantined / Rejected'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-xs bg-secondary border border-border" />
+                    <span className="text-muted-foreground">
+                      {isAr ? 'فارغ ومتاح' : 'Free / Available'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Interactive IP Heatmap Grid */}
+              <div className="rounded-xl border border-border/70 bg-secondary/20 p-4 space-y-3">
+                <div
+                  className="grid grid-cols-8 sm:grid-cols-12 md:grid-cols-16 gap-1.5 max-h-[340px] overflow-y-auto p-0.5"
+                  dir="ltr"
+                >
+                  {visibleSlots.map((slot) => {
+                    const colorClass =
+                      slot.status === 'GATEWAY'
+                        ? 'bg-sky-500 text-white shadow-xs hover:bg-sky-600'
+                        : slot.status === 'MANAGED'
+                          ? 'bg-emerald-500 text-white shadow-xs hover:bg-emerald-600'
+                          : slot.status === 'DISCOVERED'
+                            ? 'bg-amber-500 text-white shadow-xs hover:bg-amber-600'
+                            : slot.status === 'OFFLINE_HISTORY'
+                              ? 'bg-slate-600 text-white shadow-xs hover:bg-slate-700'
+                              : slot.status === 'RESERVED'
+                                ? 'bg-indigo-500 text-white shadow-xs hover:bg-indigo-600'
+                                : slot.status === 'QUARANTINED'
+                                  ? 'bg-rose-500 text-white shadow-xs hover:bg-rose-600'
+                                  : 'bg-background border border-border/70 text-muted-foreground hover:border-primary/50 hover:text-foreground';
+
+                    const badge = (
+                      <div
+                        onMouseEnter={() => setHoveredSlot(slot)}
+                        onClick={() => setHoveredSlot(slot)}
+                        className={`h-7 rounded-md flex items-center justify-center font-mono text-[10px] font-bold cursor-pointer transition-all ${colorClass}`}
+                        title={`${slot.ip} — ${slot.hostname || slot.status}`}
+                      >
+                        {slot.hostLabel}
+                      </div>
+                    );
+
+                    return slot.deviceId ? (
+                      <Link key={slot.ip} href={`/devices/${slot.deviceId}`}>
+                        {badge}
+                      </Link>
+                    ) : (
+                      <div key={slot.ip}>{badge}</div>
+                    );
+                  })}
+                </div>
+
+                {/* Hovered / Selected IP Inspector */}
+                <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-3 border-t border-border/60">
+                  {hoveredSlot ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-mono font-bold text-foreground">
+                        {hoveredSlot.ip}
+                      </span>
+                      <Badge
+                        variant={hoveredSlot.status === 'UNVERIFIED_UNRESPONSIVE' ? 'outline' : 'secondary'}
+                        className="text-[10px]"
+                      >
+                        {hoveredSlot.status === 'UNVERIFIED_UNRESPONSIVE'
+                          ? isAr ? 'لم يستجب للفحص (غير مؤكد التفرغ دون DHCP)' : 'No ICMP/ARP Reply (Unverified without DHCP)'
+                          : hoveredSlot.status === 'GATEWAY'
+                            ? isAr ? 'بوابة / جهاز شبكة' : 'Gateway / Infra'
+                            : hoveredSlot.status === 'MANAGED'
+                              ? isAr ? 'مُستخدم ومُدار ومتصل' : 'Confirmed Active (Managed)'
+                              : hoveredSlot.status === 'OFFLINE_HISTORY'
+                                ? isAr ? 'مُكتشف سابقاً (غير متصل حالياً)' : 'Previously Known (Offline)'
+                                : hoveredSlot.status === 'RESERVED'
+                                  ? isAr ? 'عنوان محجوز' : 'Reserved IP'
+                                  : hoveredSlot.status === 'QUARANTINED'
+                                    ? isAr ? 'معزول / مرفوض' : 'Quarantined'
+                                    : isAr ? 'مُستخدم (مُكتشف في الفحص)' : 'Confirmed Active (Discovered)'}
+                      </Badge>
+                      {hoveredSlot.hostname && (
+                        <span className="text-foreground font-medium">
+                          {hoveredSlot.hostname}
+                        </span>
+                      )}
+                      {hoveredSlot.macAddress && (
+                        <span className="font-mono text-muted-foreground">
+                          MAC: {hoveredSlot.macAddress}
+                        </span>
+                      )}
+                      {hoveredSlot.method && (
+                        <span className="font-mono text-primary text-[11px]">
+                          [{hoveredSlot.method}]
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {isAr
+                        ? 'مرّر المؤشر على أي مربع IP لمعرفة حالته وهل هو مستخدم أو فارغ (واضغط على الجهاز المُسجّل لفتح صفحته).'
+                        : 'Hover over any IP block to inspect host details, MAC address, and availability.'}
+                    </span>
+                  )}
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    Subnet: {selectedVlan.cidr}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )
+        )}
+      </div>
+
+      {/* 3. Middle Grid: OS Distribution (Latest Scan) + AD Domain Trust Posture */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* OS Distribution Donut Chart (Latest Scan) */}
+        <div className="lg:col-span-5 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="border-b border-border/60 pb-3">
+            <h3 className="font-bold text-base text-foreground">
+              {isAr ? 'توزيع أنظمة التشغيل (آخر فحص)' : 'OS Distribution (Latest Scan)'}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {data.activeScan
+                ? isAr
+                  ? `الأجهزة المكتشفة في فحص ${data.activeScan.cidr}`
+                  : `Endpoints detected in scan ${data.activeScan.cidr}`
+                : isAr
+                  ? 'بيانات الأسطول الحالية'
+                  : 'Current inventory breakdown'}
+            </p>
           </div>
 
-          {/* Hover tooltip card if hovered */}
-          {hoveredHour !== null && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 rounded-xl border border-border bg-card/95 p-3 shadow-xl backdrop-blur-md text-xs font-mono space-y-1">
-              <div className="font-bold text-foreground">
-                Time: {trafficPoints[hoveredHour].time}
+          {data.osDistribution.totalNodes === 0 ? (
+            <div className="py-10 text-center text-xs text-muted-foreground">
+              {isAr ? 'لا توجد أجهزة في الفحص المحدد بعد.' : 'No endpoints recorded in the selected scan.'}
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-center justify-around gap-6 pt-2">
+              <div className="relative flex items-center justify-center">
+                <svg viewBox="0 0 160 160" className="w-36 h-36 -rotate-90">
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r="60"
+                    className="stroke-secondary fill-none"
+                    strokeWidth="20"
+                  />
+                  {osSegments.map((seg) => (
+                    <circle
+                      key={seg.key}
+                      cx="80"
+                      cy="80"
+                      r="60"
+                      fill="none"
+                      stroke={seg.color}
+                      strokeWidth="20"
+                      strokeDasharray={`${seg.length} ${circumference}`}
+                      strokeDashoffset={seg.offset}
+                    />
+                  ))}
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-2xl font-extrabold text-foreground">
+                    {data.osDistribution.totalNodes}
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground uppercase">
+                    {isAr ? 'جهاز' : 'Nodes'}
+                  </span>
+                </div>
               </div>
-              <div className="text-emerald-500">
-                Rx Inbound: {trafficPoints[hoveredHour].rx} Gbps
-              </div>
-              <div className="text-sky-500">
-                Tx Outbound: {trafficPoints[hoveredHour].tx} Gbps
+
+              <div className="space-y-2.5 flex-1 min-w-[160px] text-xs">
+                {data.osDistribution.slices.map((item) => (
+                  <div key={item.key} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="text-foreground truncate max-w-[150px] font-medium">
+                        {item.name}
+                      </span>
+                    </div>
+                    <span className="font-mono text-muted-foreground font-semibold">
+                      {item.pct}% ({item.count})
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           )}
         </div>
-      </div>
 
-      {/* 3. Middle Grid: OS Donut Chart + Switch Port Capacity (2 Columns) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: OS Distribution Donut Chart (5 Cols) */}
-        <div className="lg:col-span-5 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-4">
+        {/* AD Trust Posture (Latest Scan) */}
+        <div className="lg:col-span-3 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-4">
           <div className="border-b border-border/60 pb-3">
             <h3 className="font-bold text-base text-foreground">
-              {t.analytics.osDistribution.title}
+              {isAr ? 'مؤشر أمان الدومين (آخر فحص)' : 'AD Trust Posture (Latest Scan)'}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {t.analytics.osDistribution.subtitle}
+              {isAr ? 'نسبة الأجهزة المنضمة للدومين من آخر فحص' : 'Domain-joined ratio in latest scan'}
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-around gap-6 pt-2">
-            {/* SVG Donut Chart */}
+          <div className="flex flex-col items-center justify-center py-2 space-y-3">
             <div className="relative flex items-center justify-center">
-              <svg viewBox="0 0 160 160" className="w-36 h-36 -rotate-90">
-                {/* Circumference = 2 * PI * 60 ~= 377 */}
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="60"
-                  className="stroke-secondary fill-none"
-                  strokeWidth="20"
-                />
-                {/* Slice 1: Windows 11 (50%) = 188.5 */}
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="60"
-                  className="fill-none stroke-sky-500"
-                  strokeWidth="20"
-                  strokeDasharray="188.5 377"
-                  strokeDashoffset="0"
-                />
-                {/* Slice 2: Windows 10 (25%) = 94.25 */}
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="60"
-                  className="fill-none stroke-indigo-500"
-                  strokeWidth="20"
-                  strokeDasharray="94.25 377"
-                  strokeDashoffset="-188.5"
-                />
-                {/* Slice 3: Windows Server (16%) = 60.3 */}
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="60"
-                  className="fill-none stroke-emerald-500"
-                  strokeWidth="20"
-                  strokeDasharray="60.3 377"
-                  strokeDashoffset="-282.75"
-                />
-                {/* Slice 4: RouterOS / Other (9%) = 33.9 */}
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="60"
-                  className="fill-none stroke-amber-500"
-                  strokeWidth="20"
-                  strokeDasharray="33.9 377"
-                  strokeDashoffset="-343.05"
-                />
-              </svg>
-
-              {/* Centered Node Count */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-2xl font-extrabold text-foreground">32</span>
-                <span className="text-[10px] font-mono text-muted-foreground uppercase">Nodes</span>
-              </div>
-            </div>
-
-            {/* Legend breakdown list */}
-            <div className="space-y-2.5 flex-1 min-w-[160px] text-xs">
-              {osData.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="text-foreground truncate max-w-[140px] font-medium">
-                      {item.name}
-                    </span>
-                  </div>
-                  <span className="font-mono text-muted-foreground font-semibold">
-                    {item.pct}% ({item.count})
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Switch Port Capacity & PoE Budget (7 Cols) */}
-        <div className="lg:col-span-7 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-4">
-          <div className="border-b border-border/60 pb-3">
-            <h3 className="font-bold text-base text-foreground">
-              {t.analytics.switchCapacity.title}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {t.analytics.switchCapacity.subtitle}
-            </p>
-          </div>
-
-          <div className="space-y-4 pt-1">
-            {switches.map((sw, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-border/70 bg-secondary/30 p-4 space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h4 className="font-bold text-xs text-foreground">{sw.name}</h4>
-                    <p className="font-mono text-[11px] text-muted-foreground">{sw.ip}</p>
-                  </div>
-                  <span className="font-mono text-xs font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
-                    {sw.utilization}% {isAr ? 'إشغال المنافذ' : 'Port Load'}
-                  </span>
-                </div>
-
-                {/* Progress bar for Ports */}
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[11px] font-mono text-muted-foreground">
-                    <span>
-                      {isAr ? 'المنافذ النشطة:' : 'Active Interfaces:'}{' '}
-                      <strong className="text-foreground">{sw.activePorts} / {sw.totalPorts}</strong>
-                    </span>
-                    <span>
-                      {isAr ? 'استهلاك طاقة PoE:' : 'PoE Power Budget:'}{' '}
-                      <strong className="text-primary">{sw.poeUsed}W / {sw.poeMax}W</strong>
-                    </span>
-                  </div>
-                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-secondary">
-                    <div
-                      className="bg-primary transition-all duration-500"
-                      style={{ width: `${(sw.activePorts / sw.totalPorts) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Bottom Grid: Subnet Heatmap Matrix + Active Directory Trust Posture */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Subnet IP Allocation Matrix (8 Cols) */}
-        <div className="lg:col-span-8 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
-            <div>
-              <h3 className="font-bold text-base text-foreground">
-                {t.analytics.subnetHeatmap.title}
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                {t.analytics.subnetHeatmap.subtitle}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 text-[11px] font-mono">
-              <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-xs bg-sky-500" />
-                <span className="text-muted-foreground">{t.analytics.subnetHeatmap.gateway}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-xs bg-emerald-500" />
-                <span className="text-muted-foreground">{t.analytics.subnetHeatmap.assigned}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-xs bg-amber-500" />
-                <span className="text-muted-foreground">{t.analytics.subnetHeatmap.quarantined}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-xs bg-secondary" />
-                <span className="text-muted-foreground">{t.analytics.subnetHeatmap.unassigned}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive 64-Block Subnet Visual Representation */}
-          <div className="rounded-xl border border-border/70 bg-secondary/20 p-4">
-            <div className="grid grid-cols-8 sm:grid-cols-16 gap-1.5">
-              {Array.from({ length: 64 }).map((_, idx) => {
-                const ipNum = idx + 1;
-                const isGw = ipNum === 1;
-                const isRogue = ipNum === 14;
-                const isAgent = [5, 6, 12, 19, 21, 24, 42, 45, 55, 88, 101, 104, 150].includes(ipNum);
-
-                return (
-                  <div
-                    key={idx}
-                    onMouseEnter={() => setHoveredIp(ipNum)}
-                    onMouseLeave={() => setHoveredIp(null)}
-                    className={`h-6 sm:h-7 rounded-md flex items-center justify-center font-mono text-[9px] font-bold cursor-pointer transition-all ${
-                      isGw
-                        ? 'bg-sky-500 text-white shadow-xs'
-                        : isRogue
-                        ? 'bg-amber-500 text-white animate-pulse'
-                        : isAgent
-                        ? 'bg-emerald-500 text-white shadow-xs'
-                        : 'bg-secondary text-muted-foreground hover:bg-muted'
-                    }`}
-                  >
-                    .{ipNum}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Hovered details box */}
-            <div className="mt-3 flex items-center justify-between text-xs font-mono text-muted-foreground pt-2 border-t border-border/50">
-              {hoveredIp !== null ? (
-                <div className="text-foreground font-semibold">
-                  IP: 10.0.20.{hoveredIp} • Status:{' '}
-                  {hoveredIp === 1
-                    ? 'Default Gateway (RouterOS CCR2004)'
-                    : hoveredIp === 14
-                    ? 'ROGUE DEVICE (Linux Workgroup / Alert)'
-                    : [5, 6, 12, 19, 21, 24, 42, 45, 55, 88, 101, 104, 150].includes(hoveredIp)
-                    ? 'Active Managed Agent (Beaconing OK)'
-                    : 'Unallocated DHCP Pool'}
-                </div>
-              ) : (
-                <span>Hover over any IP block to inspect DNS PTR and agent status.</span>
-              )}
-              <span className="text-[11px]">Subnet: 10.0.20.0/24 (CIDR)</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Active Directory Domain Health Score (4 Cols) */}
-        <div className="lg:col-span-4 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-4">
-          <div className="border-b border-border/60 pb-3">
-            <h3 className="font-bold text-base text-foreground">
-              {t.analytics.domainHealth.title}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {t.analytics.domainHealth.subtitle}
-            </p>
-          </div>
-
-          <div className="flex flex-col items-center justify-center p-4 space-y-3">
-            {/* Radial Score Gauge */}
-            <div className="relative flex items-center justify-center">
-              <svg viewBox="0 0 120 120" className="w-32 h-32 -rotate-90">
+              <svg viewBox="0 0 120 120" className="w-28 h-28 -rotate-90">
                 <circle
                   cx="60"
                   cy="60"
@@ -550,42 +619,220 @@ export function AnalyticsView() {
                   cx="60"
                   cy="60"
                   r="45"
-                  className="fill-none stroke-amber-500"
+                  className={`fill-none ${
+                    data.domainPosture.status === 'HEALTHY'
+                      ? 'stroke-emerald-500'
+                      : data.domainPosture.status === 'ATTENTION'
+                        ? 'stroke-amber-500'
+                        : data.domainPosture.status === 'CRITICAL'
+                          ? 'stroke-rose-500'
+                          : 'stroke-muted'
+                  }`}
                   strokeWidth="12"
-                  strokeDasharray="283"
-                  strokeDashoffset="120"
+                  strokeDasharray={gaugeCirc}
+                  strokeDashoffset={gaugeDashOffset}
                   strokeLinecap="round"
                 />
               </svg>
 
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-3xl font-extrabold text-foreground">68%</span>
-                <span className="text-[10px] font-mono text-amber-500 font-bold uppercase">
-                  ATTENTION
+                <span className="text-2xl font-extrabold text-foreground">
+                  {data.domainPosture.scorePct}%
+                </span>
+                <span className="text-[9px] font-mono text-muted-foreground font-bold uppercase">
+                  {data.domainPosture.status}
                 </span>
               </div>
             </div>
 
             <div className="text-center space-y-1">
               <h4 className="font-bold text-sm text-foreground">
-                {isAr ? '32 جهاز بحاجة لضم الدومين' : '32 Nodes Require Domain Join'}
+                {isAr
+                  ? `${data.domainPosture.workgroupOrUnknownCount} جهاز غير منضم للدومين`
+                  : `${data.domainPosture.workgroupOrUnknownCount} Devices Not Domain-Joined`}
               </h4>
               <p className="text-xs text-muted-foreground">
                 {isAr
-                  ? 'تم العثور على أجهزة تعمل بنمط مجموعة عمل (Workgroup) تفتقر إلى تطبيق سياسات GPO الموحدة.'
-                  : 'Workgroup machines do not receive centralized security baseline policies.'}
+                  ? `منضم: ${data.domainPosture.joinedCount} من إجمالي ${data.domainPosture.totalNodes}`
+                  : `Joined: ${data.domainPosture.joinedCount} of ${data.domainPosture.totalNodes} endpoints`}
               </p>
             </div>
 
             <Link
               href="/active-directory/domain-join"
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all"
             >
               <ShieldCheck className="size-4" />
-              <span>{isAr ? 'معالجة انضمام الدومين الآن' : 'Remediate Domain Join'}</span>
+              <span>{isAr ? 'إدارة انضمام الدومين' : 'Domain Join Console'}</span>
             </Link>
           </div>
         </div>
+
+        {/* Switch Port Capacity (Live DB) */}
+        <div className="lg:col-span-4 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="border-b border-border/60 pb-3 flex items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-base text-foreground">
+                {isAr ? 'إشغال منافذ السويتشات' : 'Switch Port Capacity'}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {isAr ? 'بيانات حية من أجهزة الشبكة المسجلة' : 'Live capacity from registered switches'}
+              </p>
+            </div>
+            <Link href="/network/infrastructure" className="text-xs text-primary hover:underline">
+              {isAr ? 'إدارة' : 'Manage'}
+            </Link>
+          </div>
+
+          {data.switches.length === 0 ? (
+            <div className="py-10 text-center space-y-2 text-xs text-muted-foreground">
+              <Server className="size-8 mx-auto opacity-30" />
+              <p>{isAr ? 'لا توجد سويتشات مسجلة في البنية التحتية بعد.' : 'No switches registered yet.'}</p>
+              <Link href="/network/infrastructure" className="inline-block text-primary hover:underline">
+                {isAr ? 'إضافة سويتش Cisco' : 'Add Network Device'}
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-3 max-h-[260px] overflow-y-auto">
+              {data.switches.map((sw) => (
+                <div
+                  key={sw.id}
+                  className="rounded-xl border border-border/70 bg-secondary/30 p-3.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-xs text-foreground truncate">{sw.name}</h4>
+                      <p className="font-mono text-[11px] text-muted-foreground">{sw.ip}</p>
+                    </div>
+                    <span className="font-mono text-xs font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md shrink-0">
+                      {sw.utilization}%
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] font-mono text-muted-foreground">
+                      <span>{isAr ? 'المنافذ النشطة:' : 'Active Ports:'}</span>
+                      <strong className="text-foreground">
+                        {sw.activePorts} / {sw.totalPorts}
+                      </strong>
+                    </div>
+                    <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className="bg-primary transition-all duration-500"
+                        style={{ width: `${sw.utilization}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 4. Historical Discovery Runs Chart (Real DB Data) */}
+      <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
+          <div>
+            <h3 className="font-bold text-base text-foreground flex items-center gap-2">
+              <TrendingUp className="size-4 text-emerald-500" />
+              <span>
+                {isAr ? 'سجل نتائج الفحوصات المتتالية' : 'Discovery Scan Response History'}
+              </span>
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {isAr
+                ? 'عدد الأجهزة المستجيبة فعلياً عبر آخر الفحوصات المنفذة على الشبكة.'
+                : 'Responsive endpoints detected across recent network discovery runs.'}
+            </p>
+          </div>
+          <span className="font-mono text-xs text-muted-foreground">
+            {isAr ? `آخر ${history.length} فحوصات` : `Last ${history.length} runs`}
+          </span>
+        </div>
+
+        {history.length === 0 ? (
+          <div className="py-10 text-center text-xs text-muted-foreground">
+            {isAr ? 'لا يوجد سجل فحوصات للرسم البياني بعد.' : 'Run at least one discovery scan to render history.'}
+          </div>
+        ) : (
+          <div className="relative w-full pt-2">
+            <svg
+              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+              className="w-full h-40 sm:h-48 overflow-visible"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <linearGradient id="scanRespGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
+
+              {[0, 0.25, 0.5, 0.75, 1].map((ratio, i) => {
+                const y = getScanY(maxScanHosts * ratio);
+                return (
+                  <line
+                    key={i}
+                    x1="0"
+                    y1={y}
+                    x2={chartWidth}
+                    y2={y}
+                    stroke="currentColor"
+                    className="text-border/40"
+                    strokeDasharray="4 4"
+                    strokeWidth="1"
+                  />
+                );
+              })}
+
+              {respondedArea && <path d={respondedArea} fill="url(#scanRespGrad)" />}
+              {history.length > 1 && (
+                <path
+                  d={respondedPath}
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+              )}
+
+              {history.map((pt, i) => (
+                <circle
+                  key={pt.id}
+                  cx={getScanX(i)}
+                  cy={getScanY(pt.hostsResponded)}
+                  r={hoveredScanIdx === i ? 6 : 4}
+                  className="fill-emerald-500 stroke-background stroke-2 transition-all cursor-pointer"
+                  onMouseEnter={() => setHoveredScanIdx(i)}
+                  onMouseLeave={() => setHoveredScanIdx(null)}
+                />
+              ))}
+            </svg>
+
+            <div className="flex justify-between pt-2 text-[10px] font-mono text-muted-foreground border-t border-border/40">
+              {history.map((pt) => (
+                <span key={pt.id} className="truncate max-w-[90px]">
+                  {pt.cidr}
+                </span>
+              ))}
+            </div>
+
+            {hoveredScanIdx !== null && history[hoveredScanIdx] && (
+              <div className="absolute top-2 left-1/2 -translate-x-1/2 rounded-xl border border-border bg-card/95 p-3 shadow-xl backdrop-blur-md text-xs space-y-1">
+                <div className="font-bold text-foreground">
+                  {history[hoveredScanIdx]!.scopeName} ({history[hoveredScanIdx]!.cidr})
+                </div>
+                <div className="text-emerald-500 font-mono">
+                  {isAr ? 'أجهزة مستجيبة:' : 'Responded:'} {history[hoveredScanIdx]!.hostsResponded} /{' '}
+                  {history[hoveredScanIdx]!.hostsChecked}
+                </div>
+                <div className="text-muted-foreground text-[11px]">
+                  {timeAgo(new Date(history[hoveredScanIdx]!.createdAt))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

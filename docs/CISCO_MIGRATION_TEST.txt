@@ -1,0 +1,9 @@
+PASS migration 0000_wise_richard_fisk.sql
+PASS migration 0001_parched_the_professor.sql
+PASS migration 0002_switch_config_vault.sql
+PASS constraint: DELETE FROM network_devices WHERE id='sw1'
+PASS constraint: DELETE FROM switch_config_snapshots WHERE id='s1'
+PASS constraint: UPDATE switch_change_requests SET state='SUCCESS' WHERE id='c1'
+PASS constraint: INSERT INTO switch_config_snapshots VALUES ('s2','missing','RUNNING','cipher','hash','admin',2)
+PASS constraint: INSERT INTO switch_config_snapshots VALUES ('s3','sw1','OTHER','cipher','hash','admin',2)
+PASS integrity and foreign key checks

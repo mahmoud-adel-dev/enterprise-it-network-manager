@@ -1,6 +1,8 @@
 import 'server-only';
 import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
+import { sanitizeAuditMetadata } from '@/lib/security-integrity';
+import { insertChainedAuditLogAtomic } from '@/server/services/security-integrity';
 
 interface AuditParams {
   action: string;
@@ -17,47 +19,11 @@ interface AuditParams {
 
 export async function auditAction(params: AuditParams): Promise<void> {
   try {
-    // Sanitize metadata - never store sensitive fields
-    const safeMetadata = params.metadata
-      ? sanitizeMetadata(params.metadata)
-      : undefined;
-
-    await db.insert(schema.auditLogs).values({
-      action: params.action,
-      userId: params.userId,
-      usernameSnapshot: params.usernameSnapshot,
-      resourceType: params.resourceType,
-      resourceId: params.resourceId,
-      success: params.success ?? true,
-      sourceIp: params.sourceIp,
-      userAgent: params.userAgent ? params.userAgent.slice(0, 512) : undefined,
-      metadata: safeMetadata ? JSON.stringify(safeMetadata) : undefined,
-      errorCode: params.errorCode,
-    });
+    insertChainedAuditLogAtomic(params);
   } catch (error) {
     // Never let audit logging failure break the main flow
     console.error('[AUDIT] Failed to record audit log:', error);
   }
-}
-
-// Fields that must never be stored in audit metadata
-const SENSITIVE_FIELDS = new Set([
-  'password', 'passwordHash', 'token', 'secret', 'credential',
-  'authToken', 'accessToken', 'refreshToken', 'apiKey', 'privateKey',
-  'snmpCommunity', 'authPassphrase', 'privPassphrase',
-]);
-
-function sanitizeMetadata(obj: Record<string, unknown>): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(obj)) {
-    if (SENSITIVE_FIELDS.has(key.toLowerCase())) continue;
-    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      result[key] = sanitizeMetadata(value as Record<string, unknown>);
-    } else {
-      result[key] = value;
-    }
-  }
-  return result;
 }
 
 export async function recordSystemEvent(params: {
@@ -74,7 +40,7 @@ export async function recordSystemEvent(params: {
       deviceId: params.deviceId,
       resourceType: params.resourceType,
       resourceId: params.resourceId,
-      metadata: params.metadata ? JSON.stringify(sanitizeMetadata(params.metadata)) : undefined,
+      metadata: params.metadata ? JSON.stringify(sanitizeAuditMetadata(params.metadata)) : undefined,
       severity: params.severity ?? 'INFO',
     });
   } catch (error) {

@@ -18,6 +18,7 @@ export type OnlineStatus = (typeof onlineStatuses)[number];
 
 export const domainStatuses = [
   'DOMAIN_JOINED',
+  'UNKNOWN',
   'WORKGROUP',
   'DOMAIN_JOIN_PENDING',
   'DOMAIN_JOIN_FAILED',

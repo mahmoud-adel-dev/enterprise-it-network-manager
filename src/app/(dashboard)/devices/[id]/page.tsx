@@ -14,6 +14,8 @@ import {
 } from '@/server/repositories/devices';
 import { formatBytes, timeAgo, formatDate } from '@/lib/utils';
 import { DeviceActionsPanel } from './device-actions-panel';
+import { listEndpointDiagnosticHistory } from '@/server/services/endpoint-diagnostics';
+import { DISRUPTIVE_OPERATION_GATES } from '@/lib/endpoint-diagnostics';
 import {
   Monitor,
   Cpu,
@@ -55,6 +57,7 @@ export default async function DeviceDetailPage({ params }: PageProps) {
     getDeviceAuditTrail(id),
     db.select().from(schema.adComputers).where(eq(schema.adComputers.correlatedDeviceId, id)).get(),
   ]);
+  const diagnosticsHistory = listEndpointDiagnosticHistory(id, 12);
 
   const diskUsedBytes = device.diskTotal != null && device.diskFree != null 
     ? Math.max(0, device.diskTotal - device.diskFree) 
@@ -64,14 +67,14 @@ export default async function DeviceDetailPage({ params }: PageProps) {
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-full">
       {/* Top Breadcrumb & Header */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Link href="/devices" className="hover:text-foreground flex items-center gap-1 transition-colors">
-            <ArrowLeft className="size-3.5" /> Devices
+            <ArrowLeft className="size-3.5 rtl:rotate-180" /> Devices
           </Link>
-          <ChevronRight className="size-3" />
+          <ChevronRight className="size-3 rtl:rotate-180" />
           <span className="text-foreground font-medium">{device.hostname}</span>
         </div>
 
@@ -204,7 +207,7 @@ export default async function DeviceDetailPage({ params }: PageProps) {
             <Shield className="size-4 text-emerald-500" />
           </div>
           <div className="text-base font-bold truncate">
-            {device.domainStatus === 'DOMAIN_JOINED' ? 'Joined' : 'Workgroup'}
+            {device.domainStatus === 'DOMAIN_JOINED' ? 'Joined (reported)' : device.domainStatus === 'WORKGROUP' ? 'Workgroup' : 'Unknown / unverified'}
           </div>
           <div className="text-xs text-muted-foreground mt-1 truncate" title={device.domainName ?? 'None'}>
             {device.domainName ?? 'Not bound to domain'}
@@ -502,6 +505,53 @@ export default async function DeviceDetailPage({ params }: PageProps) {
                 ))}
               </div>
             )}
+          </div>
+
+          {/* Endpoint Diagnostics & Maintenance Requests */}
+          <div className="rounded-xl border bg-card p-5 space-y-3 text-xs">
+            <h3 className="font-semibold text-sm flex items-center gap-2 border-b pb-2">
+              <Activity className="size-4 text-primary" />
+              Diagnostics &amp; Disruptive Operation Gates ({diagnosticsHistory.length})
+            </h3>
+            {diagnosticsHistory.length === 0 ? (
+              <p className="text-[11px] text-muted-foreground">
+                No on-demand diagnostic checks queued yet. Use the action bar above on approved managed Agents.
+              </p>
+            ) : (
+              <div className="space-y-2 max-h-64 overflow-y-auto">
+                {diagnosticsHistory.map((diag) => (
+                  <div key={diag.id} className="p-2 rounded border bg-muted/20 text-[11px] space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold">{diag.diagnosticType}</span>
+                      <Badge variant={diag.status === 'COMPLETED' ? 'success' : 'secondary'} className="text-[10px]">
+                        {diag.status}
+                      </Badge>
+                    </div>
+                    <div className="text-muted-foreground">
+                      Requested {timeAgo(new Date(diag.requestedAt))}
+                      {diag.maintenanceWindow ? ` • Window: ${diag.maintenanceWindow}` : ''}
+                    </div>
+                    {diag.result && (
+                      <div className="text-[10px] font-mono bg-background/60 p-1.5 rounded">
+                        {diag.result.cpuPercent !== undefined && `CPU: ${diag.result.cpuPercent}% `}
+                        {diag.result.memoryUsedPercent !== undefined && `RAM: ${diag.result.memoryUsedPercent}% `}
+                        {diag.result.diskUsedPercent !== undefined && `Disk: ${diag.result.diskUsedPercent}% `}
+                        {diag.result.patchCompliance && `Patches: ${diag.result.patchCompliance.complianceState} `}
+                        {diag.result.eventLogSummary && `SysErr(24h): ${diag.result.eventLogSummary.systemErrors}`}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="pt-2 border-t space-y-1">
+              <div className="font-medium text-[11px] text-muted-foreground">Blocked Disruptive Actions Policy</div>
+              {DISRUPTIVE_OPERATION_GATES.map((gate) => (
+                <div key={gate.action} className="text-[10px] text-muted-foreground">
+                  <span className="font-mono font-semibold text-foreground">{gate.action}:</span> {gate.reason}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

@@ -1,3 +1,11 @@
+> **Release Candidate source review:** see `RELEASE_CANDIDATE_REVIEW.md` and `UPGRADE_GUIDE_AR.md` for current verified status and upgrade instructions. This source-only package has not been built or approved for production.
+
+> **LAN / Cisco pilot:** Read [docs/CISCO_LAN_PILOT_AR.md](docs/CISCO_LAN_PILOT_AR.md) before using this source package. Switch configuration writes are manual via the manufacturer web UI; the optional RESTCONF adapter is read-only. Automated domain joining is not included. The full build and real hardware acceptance tests remain outstanding.
+
+# SAFETY REVIEW BUILD — NOT PRODUCTION APPROVED
+
+Read [the release gates](docs/SAFETY_REVIEW_AR.md) before using this source. This revision disables unverified remote isolation, reboot, lock and automatic domain joining. Software delivery is disabled by default. The manual domain-join workflow records and verifies an authorized change; it does not execute it. The original README below describes upstream features and is not a release certification. Prebuilt Agent binaries were deliberately removed because the revised C# sources have not been rebuilt or tested on Windows.
+
 # 🌐 Enterprise IT Network & Endpoint Manager
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.3.4-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
@@ -297,8 +305,8 @@ enterprise-it-network-manager/
 ## 🚀 Getting Started & Quickstart
 
 ### Prerequisites
-1. **Node.js**: `v20.x` or `v22.x` (LTS recommended)
-2. **Package Manager**: `pnpm` (`v9.x` or higher) or `npm`
+1. **Node.js**: `v24.x` LTS (matches the Windows installer requirement)
+2. **Package Manager**: `pnpm` (use the version pinned in `package.json`)
 3. **Operating System**: Windows Server 2019/2022/2025 or Windows 10/11 (for full agent & network features)
 4. **.NET SDK**: .NET 8.0 SDK (required only if building the agent from source)
 
@@ -312,7 +320,7 @@ cd enterprise-it-network-manager
 
 ### Step 2: Install Node Dependencies
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
 ### Step 3: Configure Environment Variables
@@ -332,7 +340,11 @@ APP_BASE_URL=http://localhost:3000
 PACKAGE_STORAGE_PATH=./data/packages
 WORKER_CONCURRENCY=5
 WORKER_POLL_INTERVAL_SECONDS=10
-DISCOVERY_ENABLED=true
+DISCOVERY_ENABLED=false
+DISCOVERY_ALLOWED_CIDRS=
+SWITCH_MANAGEMENT_IPS=
+SWITCH_CONFIG_KEY=
+SWITCH_RESTCONF_ENABLED=false
 ```
 
 ### Step 4: Run Database Migrations
@@ -511,3 +523,6 @@ This project is licensed under the [MIT License](LICENSE) - see the LICENSE file
 <div align="center">
   <sub>Developed & Architected by <strong><a href="https://github.com/mahmoud-adel-dev">Mahmoud Adel</a></strong>. Built for resilient, modern enterprise infrastructure.</sub>
 </div>
+
+## LAN pilot update
+See [LAN pilot instructions and limitations (Arabic)](docs/LAN_PILOT_AR.md). The LAN discovery allowlist is mandatory; local enrollment is interactive, not forced remote enrollment.

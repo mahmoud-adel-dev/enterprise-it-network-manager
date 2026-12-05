@@ -203,7 +203,7 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="mb-10 text-center max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs font-semibold text-primary mb-3">
+          <div className={`inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary mb-3 ${lang === 'en' ? 'font-mono' : ''}`}>
             <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
             {t.tag}
           </div>
@@ -223,7 +223,7 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
               <button
                 type="button"
                 onClick={() => setActiveTab('fleet')}
-                className={`flex items-center gap-2 rounded-lg px-4 py-2 font-mono text-xs font-medium transition-all ${
+                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition-all ${lang === 'en' ? 'font-mono' : ''} ${
                   activeTab === 'fleet'
                     ? 'bg-primary text-primary-foreground shadow-md'
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
@@ -231,7 +231,7 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
               >
                 <Monitor className="h-4 w-4" />
                 <span>{t.tabFleet}</span>
-                <span className="rounded-full bg-primary-foreground/20 px-1.5 py-0.2 text-[10px]">
+                <span className="rounded-full bg-primary-foreground/20 px-1.5 py-0.2 text-[10px] font-mono">
                   {SAMPLE_DEVICES.length}
                 </span>
               </button>
@@ -239,7 +239,7 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
               <button
                 type="button"
                 onClick={() => setActiveTab('switch')}
-                className={`flex items-center gap-2 rounded-lg px-4 py-2 font-mono text-xs font-medium transition-all ${
+                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition-all ${lang === 'en' ? 'font-mono' : ''} ${
                   activeTab === 'switch'
                     ? 'bg-primary text-primary-foreground shadow-md'
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
@@ -247,7 +247,7 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
               >
                 <Network className="h-4 w-4" />
                 <span>{t.tabSwitch}</span>
-                <span className="rounded-full bg-emerald-500/20 text-emerald-500 px-1.5 py-0.2 text-[10px] font-bold">
+                <span className="rounded-full bg-emerald-500/20 text-emerald-500 px-1.5 py-0.2 text-[10px] font-mono font-bold">
                   24-PORT
                 </span>
               </button>
@@ -255,7 +255,7 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
               <button
                 type="button"
                 onClick={() => setActiveTab('discovery')}
-                className={`flex items-center gap-2 rounded-lg px-4 py-2 font-mono text-xs font-medium transition-all ${
+                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition-all ${lang === 'en' ? 'font-mono' : ''} ${
                   activeTab === 'discovery'
                     ? 'bg-primary text-primary-foreground shadow-md'
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
@@ -268,7 +268,7 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
               <button
                 type="button"
                 onClick={() => setActiveTab('deploy')}
-                className={`flex items-center gap-2 rounded-lg px-4 py-2 font-mono text-xs font-medium transition-all ${
+                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition-all ${lang === 'en' ? 'font-mono' : ''} ${
                   activeTab === 'deploy'
                     ? 'bg-primary text-primary-foreground shadow-md'
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
@@ -295,13 +295,13 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
               {/* Search & Filter Bar */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="relative flex-1 min-w-[240px] max-w-md">
-                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <input
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder={t.fleetSearch}
-                    className="w-full rounded-lg border border-border/80 bg-background/80 py-2 pl-9 pr-4 text-xs font-mono placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full rounded-lg border border-border/80 bg-background/80 py-2 ps-9 pe-4 text-xs placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
 
@@ -312,7 +312,7 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
 
               {/* Data Table */}
               <div className="overflow-x-auto rounded-xl border border-border/70">
-                <table className="w-full text-left font-mono text-xs">
+                <table className="w-full text-start text-xs">
                   <thead className="border-b border-border/70 bg-secondary/50 text-[11px] text-muted-foreground uppercase tracking-wider">
                     <tr>
                       <th className="py-3 px-4">{t.fleetColHost}</th>
@@ -343,7 +343,7 @@ export function InteractiveShowcase({ lang }: { lang: Language }) {
                           </div>
                         </td>
 
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 font-mono">
                           <div className="text-foreground">{dev.ip}</div>
                           <div className="text-[10px] text-muted-foreground">{dev.mac}</div>
                         </td>

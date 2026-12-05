@@ -1,6 +1,7 @@
 using System.Reflection;
 using EndpointManagementAgent.Api;
 using EndpointManagementAgent.Configuration;
+using EndpointManagementAgent.Diagnostics;
 using EndpointManagementAgent.Domain;
 using EndpointManagementAgent.Inventory;
 using EndpointManagementAgent.Jobs;
@@ -18,12 +19,13 @@ public sealed class Worker(
     ICredentialStore credentialStore,
     IHardwareInventoryProvider inventoryProvider,
     ISoftwareInventoryProvider softwareProvider,
+    IDiagnosticCollector diagnosticCollector,
     IJobExecutor jobExecutor,
-    IFirewallIsolationManager isolationManager,
     IOptions<AgentOptions> options,
     ILogger<Worker> logger) : BackgroundService
 {
     private readonly AgentOptions _options = options.Value;
+    private readonly SemaphoreSlim _diagnosticSemaphore = new(1, 1);
     private AgentCredential? _credential;
 
     private DateTimeOffset _lastHeartbeat = DateTimeOffset.MinValue;
@@ -31,6 +33,8 @@ public sealed class Worker(
     private DateTimeOffset _lastSoftwareInventory = DateTimeOffset.MinValue;
     private DateTimeOffset _lastJobPoll = DateTimeOffset.MinValue;
 
+    private int _effectiveHeartbeatSeconds;
+    private int _effectiveJobPollSeconds;
     private int _consecutiveFailures;
 
     public static string AgentVersion =>
@@ -45,10 +49,11 @@ public sealed class Worker(
         logger.LogInformation("Package Directory: {PkgDir}", _options.GetPackageCacheDirectory());
         logger.LogInformation("=================================================");
 
-        // 1. Initial Credential Resolution or Enrollment
-        await EnsureEnrolledAsync(stoppingToken).ConfigureAwait(false);
+        // Initial enrollment is attempted inside the guarded operational loop so transient startup errors can recover.
 
         // 2. Perform initial inventories right after startup
+        _effectiveHeartbeatSeconds = Math.Clamp(_options.HeartbeatIntervalSeconds, 15, 3600);
+        _effectiveJobPollSeconds = Math.Clamp(_options.JobPollIntervalSeconds, 10, 3600);
         _lastHeartbeat = DateTimeOffset.MinValue;
         _lastHardwareInventory = DateTimeOffset.MinValue;
         _lastSoftwareInventory = DateTimeOffset.MinValue;
@@ -73,8 +78,8 @@ public sealed class Worker(
                     }
                 }
 
-                // Heartbeat check
-                if (now - _lastHeartbeat >= TimeSpan.FromSeconds(_options.HeartbeatIntervalSeconds))
+                // Heartbeat check (respects server-supplied NextHeartbeatSeconds jitter)
+                if (now - _lastHeartbeat >= TimeSpan.FromSeconds(_effectiveHeartbeatSeconds))
                 {
                     await ExecuteHeartbeatAsync(stoppingToken).ConfigureAwait(false);
                     _lastHeartbeat = DateTimeOffset.UtcNow;
@@ -94,8 +99,8 @@ public sealed class Worker(
                     _lastSoftwareInventory = DateTimeOffset.UtcNow;
                 }
 
-                // Job Polling check
-                if (now - _lastJobPoll >= TimeSpan.FromSeconds(_options.JobPollIntervalSeconds))
+                // Job Polling check (respects server-supplied NextPollDelaySeconds jitter)
+                if (now - _lastJobPoll >= TimeSpan.FromSeconds(_effectiveJobPollSeconds))
                 {
                     await PollAndExecuteJobsAsync(stoppingToken).ConfigureAwait(false);
                     _lastJobPoll = DateTimeOffset.UtcNow;
@@ -246,16 +251,78 @@ public sealed class Worker(
         var heartbeat = await inventoryProvider.CollectHeartbeatTelemetryAsync(_credential.DeviceId, AgentVersion, cancellationToken).ConfigureAwait(false);
         var response = await apiClient.SendHeartbeatAsync(heartbeat, cancellationToken).ConfigureAwait(false);
 
-        // Handle network isolation / quarantine commanded by server
-        if (response.Quarantined && !isolationManager.IsQuarantined)
+        if (response.NextHeartbeatSeconds is int suggestedHb)
         {
-            logger.LogWarning("Server requested network isolation for this device.");
-            await isolationManager.ApplyIsolationAsync(cancellationToken).ConfigureAwait(false);
+            _effectiveHeartbeatSeconds = Math.Clamp(suggestedHb, 15, 3600);
         }
-        else if (!response.Quarantined && isolationManager.IsQuarantined)
+
+        // Safety-review build: do not change Windows firewall from server telemetry.
+        if (response.Quarantined)
+            logger.LogWarning("Isolation request ignored in safety-review build; contact an authorized operator.");
+
+        // Dispatch pending allowlisted diagnostics on a detached non-blocking task so heartbeats stay punctual
+        if (response.PendingDiagnostics is { Count: > 0 } pending)
         {
-            logger.LogInformation("Server removed network isolation. Restoring normal network.");
-            await isolationManager.RestoreNetworkAsync(cancellationToken).ConfigureAwait(false);
+            _ = ProcessPendingDiagnosticsInBackgroundAsync(pending, cancellationToken);
+        }
+    }
+
+    private async Task ProcessPendingDiagnosticsInBackgroundAsync(
+        IReadOnlyList<PendingDiagnosticDirective> directives,
+        CancellationToken stoppingToken)
+    {
+        if (!await _diagnosticSemaphore.WaitAsync(0, stoppingToken).ConfigureAwait(false))
+        {
+            return; // Diagnostic runner already active; next poll will pick up remaining queue
+        }
+
+        try
+        {
+            foreach (var directive in directives.Take(5))
+            {
+                stoppingToken.ThrowIfCancellationRequested();
+                if (!diagnosticCollector.IsSupportedDiagnosticType(directive.DiagnosticType))
+                {
+                    logger.LogWarning("Ignoring unallowlisted diagnostic directive {Type} ({Id}).",
+                        directive.DiagnosticType, directive.Id);
+                    continue;
+                }
+
+                try
+                {
+                    if (directive.DiagnosticType == "REFRESH_INVENTORY")
+                    {
+                        await ExecuteHardwareInventoryAsync(stoppingToken).ConfigureAwait(false);
+                        await ExecuteSoftwareInventoryAsync(stoppingToken).ConfigureAwait(false);
+                    }
+
+                    var report = await diagnosticCollector.CollectAsync(directive, stoppingToken).ConfigureAwait(false);
+                    await apiClient.SubmitDiagnosticReportAsync(report, stoppingToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Allowlisted diagnostic {Type} ({Id}) failed.",
+                        directive.DiagnosticType, directive.Id);
+                    try
+                    {
+                        await apiClient.SubmitDiagnosticReportAsync(new DiagnosticReportSubmission(
+                            directive.Id, directive.DiagnosticType, DateTimeOffset.UtcNow,
+                            SummaryNote: "Collection or reporting failed; verify device logs.", CollectionStatus: "FAILED"), stoppingToken).ConfigureAwait(false);
+                    }
+                    catch (Exception reportError)
+                    {
+                        logger.LogWarning(reportError, "Could not report diagnostic failure for {Id}.", directive.Id);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            _diagnosticSemaphore.Release();
         }
     }
 
@@ -283,14 +350,19 @@ public sealed class Worker(
     {
         if (_credential == null) return;
 
-        var jobs = await apiClient.PollJobsAsync(maximumJobs: 5, cancellationToken).ConfigureAwait(false);
-        if (jobs.Count == 0)
+        var pollResult = await apiClient.PollJobsWithScheduleAsync(maximumJobs: 1, cancellationToken).ConfigureAwait(false);
+        if (pollResult.NextPollDelaySeconds is int suggestedPoll)
+        {
+            _effectiveJobPollSeconds = Math.Clamp(suggestedPoll, 10, 3600);
+        }
+
+        if (pollResult.Jobs.Count == 0)
         {
             return;
         }
 
-        logger.LogInformation("Received {Count} assigned job(s) from server.", jobs.Count);
-        foreach (var job in jobs)
+        logger.LogInformation("Received {Count} assigned job(s) from server.", pollResult.Jobs.Count);
+        foreach (var job in pollResult.Jobs)
         {
             await jobExecutor.ExecuteJobAsync(job, cancellationToken).ConfigureAwait(false);
         }

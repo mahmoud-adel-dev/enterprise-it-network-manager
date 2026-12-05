@@ -52,7 +52,7 @@ export default async function NetworkPage() {
           </p>
         </div>
         <Button className="gap-2" asChild>
-          <Link href="/network/discovery/new"><Radio className="size-4" /> Run Network Scan</Link>
+          <Link href="/network/discovery"><Radio className="size-4" /> Run Network Scan</Link>
         </Button>
       </div>
 

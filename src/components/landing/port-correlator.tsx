@@ -435,7 +435,7 @@ export function PortCorrelator({ lang }: { lang: Language }) {
         </div>
 
         {/* Port Matrix Grid (Cisco-style RJ-45 dual row) */}
-        <div className="mt-5 overflow-x-auto pb-2">
+        <div className="mt-5 overflow-x-auto pb-2" dir="ltr">
           <div className="min-w-[680px] rounded-lg border border-border/60 bg-background/80 p-3">
             {/* Top Row (Odd Ports) */}
             <div className="flex gap-2">
@@ -541,9 +541,9 @@ export function PortCorrelator({ lang }: { lang: Language }) {
       {/* Dynamic Port Telemetry Inspector Card */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-xl border border-border/70 bg-card/50 p-5 backdrop-blur-sm">
         {/* Col 1: Port Hardware Specs */}
-        <div className="flex flex-col gap-3 border-b md:border-b-0 md:border-r border-border/60 pb-4 md:pb-0 md:pr-4">
+        <div className="flex flex-col gap-3 border-b md:border-b-0 md:border-e border-border/60 pb-4 md:pb-0 md:pe-4">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <span className={`text-xs font-semibold text-muted-foreground uppercase tracking-wider ${lang === 'en' ? 'font-mono' : ''}`}>
               {t.portInfo}
             </span>
             <span
@@ -584,8 +584,8 @@ export function PortCorrelator({ lang }: { lang: Language }) {
         </div>
 
         {/* Col 2: Correlated Endpoint Hostname & MAC */}
-        <div className="flex flex-col gap-3 border-b md:border-b-0 md:border-r border-border/60 pb-4 md:pb-0 md:pr-4">
-          <span className="font-mono text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <div className="flex flex-col gap-3 border-b md:border-b-0 md:border-e border-border/60 pb-4 md:pb-0 md:pe-4">
+          <span className={`text-xs font-semibold text-muted-foreground uppercase tracking-wider ${lang === 'en' ? 'font-mono' : ''}`}>
             {t.connectedHost}
           </span>
 

@@ -8,10 +8,18 @@
     "start": "next start",
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/server/db/migrate.ts",
+    "db:migrate": "node --env-file-if-exists=.env.local --import tsx src/server/db/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "test:discovery": "tsx scripts/test-discovery-network.ts",
-    "worker": "tsx src/worker/index.ts"
+    "worker": "node scripts/worker.cjs",
+    "db:backup": "node scripts/backup-db.cjs",
+    "test:readiness": "node --experimental-strip-types --test tests/domain-readiness.test.cjs",
+    "typecheck": "tsc --noEmit",
+    "test:lan": "node --experimental-strip-types --test tests/lan-scope.test.cjs tests/domain-readiness.test.cjs",
+    "test:switches": "node --experimental-strip-types --test tests/cisco-config.test.cjs",
+    "test:pilot": "node --experimental-strip-types --test tests/lan-scope.test.cjs tests/domain-readiness.test.cjs tests/cisco-config.test.cjs",
+    "test:switch-service": "node --experimental-strip-types --test tests/switch-manager.integration.test.cjs",
+    "release:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.2.6",
@@ -30,7 +38,7 @@
     "@radix-ui/react-tabs": "^1.1.21",
     "@radix-ui/react-toast": "^1.2.23",
     "@radix-ui/react-tooltip": "^1.2.16",
-    "bcryptjs": "^3.0.3",
+    "bcryptjs": "3.0.3",
     "better-sqlite3": "^13.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -49,8 +57,8 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@electron/packager": "18.4.1",
     "@tailwindcss/postcss": "^4",
-    "@types/bcryptjs": "^3.0.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/ldapjs": "^3.0.6",
     "@types/node": "^20",
@@ -58,6 +66,7 @@
     "@types/react-dom": "^19",
     "@types/uuid": "^11.0.0",
     "drizzle-kit": "^0.31.10",
+    "electron": "34.3.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
     "tailwindcss": "^4",

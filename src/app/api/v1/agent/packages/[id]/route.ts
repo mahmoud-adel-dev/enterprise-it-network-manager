@@ -18,6 +18,7 @@ export async function GET(
   const device = await authenticateAgent(req.headers.get('authorization'));
   if (!device) return errorResponse('AGENT_UNAUTHORIZED', 'Invalid agent credentials.', 401);
 
+  if (process.env['LAB_ENABLE_SOFTWARE_DEPLOYMENT'] !== 'true' || device.approvalStatus !== 'APPROVED' || device.managementStatus !== 'MANAGED') return errorResponse('DEPLOYMENT_DISABLED','Software delivery disabled.',403);
   const { id: packageId } = await params;
 
   // Verify this device has an active deployment target for this package
@@ -29,7 +30,7 @@ export async function GET(
       and(
         eq(schema.deploymentTargets.deviceId, device.id),
         eq(schema.deploymentJobs.applicationPackageId, packageId),
-        inArray(schema.deploymentTargets.status, ['QUEUED', 'DOWNLOADING', 'VERIFYING_PACKAGE', 'INSTALLING']),
+        inArray(schema.deploymentTargets.status, ['DOWNLOADING', 'VERIFYING_PACKAGE', 'INSTALLING']),
       ),
     )
     .get();

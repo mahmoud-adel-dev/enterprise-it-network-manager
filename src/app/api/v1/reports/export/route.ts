@@ -3,10 +3,12 @@ import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
 import { desc, eq } from 'drizzle-orm';
 import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
 
 function csvEscape(val: unknown): string {
   if (val === null || val === undefined) return '';
-  const str = String(val);
+  const raw = String(val);
+  const str = /^[\s]*[=+@-]/.test(raw) ? "'"+raw : raw;
   if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -19,6 +21,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  if (!(await hasPermission(session.userId,'reports.read'))) return NextResponse.json({error:'Forbidden'},{status:403});
   const url = new URL(req.url);
   const reportType = url.searchParams.get('type') || 'devices';
 

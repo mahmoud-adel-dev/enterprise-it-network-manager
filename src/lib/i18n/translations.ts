@@ -3,9 +3,9 @@ export type Language = 'ar' | 'en';
 export const dashboardTranslations = {
   en: {
     // Brand
-    brandName: 'Endpoint Manager',
-    brandTagline: 'Enterprise Platform',
-    brandVersion: 'v1.0.0 — Enterprise Edition',
+    brandName: 'EIT Manager',
+    brandTagline: 'Enterprise IT Network Manager',
+    brandVersion: 'v2.0.0 — Enterprise Edition',
 
     // Sidebar Items
     nav: {
@@ -30,6 +30,7 @@ export const dashboardTranslations = {
       discovery: 'Discovery',
       vlans: 'VLANs',
       infrastructure: 'Infrastructure',
+      switchManager: 'Switch Management',
       topology: 'Topology',
       activeDirectory: 'Active Directory',
       computers: 'Computers',
@@ -42,6 +43,7 @@ export const dashboardTranslations = {
       roles: 'Roles',
       settings: 'Settings',
       systemHealth: 'System Health',
+      serverRoom: 'Server Room',
       // Section headers
       secOverview: 'CORE CONSOLE',
       secFleet: 'FLEET & ENDPOINTS',
@@ -208,9 +210,9 @@ export const dashboardTranslations = {
 
   ar: {
     // Brand
-    brandName: 'Endpoint Manager',
-    brandTagline: 'المنظومة المؤسسية الموحدة',
-    brandVersion: 'v1.0.0 — الإصدار المؤسسي',
+    brandName: 'EIT Manager',
+    brandTagline: 'إدارة شبكات المؤسسات',
+    brandVersion: 'v2.0.0 — الإصدار المؤسسي',
 
     // Sidebar Items
     nav: {
@@ -235,6 +237,7 @@ export const dashboardTranslations = {
       discovery: 'استكشاف وفحص الشبكة',
       vlans: 'إدارة شبكات VLAN',
       infrastructure: 'أجهزة الشبكة والمحولات',
+      switchManager: 'إدارة السويتشات',
       topology: 'خريطة الطوبولوجيا',
       activeDirectory: 'الدليل النشط (Active Directory)',
       computers: 'أجهزة الدومين',
@@ -247,6 +250,7 @@ export const dashboardTranslations = {
       roles: 'الصلاحيات والأدوار (RBAC)',
       settings: 'إعدادات النظام العامة',
       systemHealth: 'كفاءة وسرعة السيرفر',
+      serverRoom: 'غرفة السيرفرات والبنية',
       // Section headers
       secOverview: 'مركز العمليات الرئيسي',
       secFleet: 'إدارة الأسطول والأجهزة',

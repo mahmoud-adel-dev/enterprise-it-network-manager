@@ -3,7 +3,8 @@ import * as schema from '@/server/db/schema';
 import { desc, eq, isNotNull } from 'drizzle-orm';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { BookUser, Settings, ServerCrash, Clock, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { BookUser, Settings, ServerCrash, Clock, ShieldCheck, ShieldAlert, AlertTriangle } from 'lucide-react';
+import { buildAdComplianceReport } from '@/lib/ad-compliance';
 import { timeAgo } from '@/lib/utils';
 import Link from 'next/link';
 
@@ -27,14 +28,21 @@ export default async function ActiveDirectoryPage() {
     .from(schema.adComputers)
     .orderBy(desc(schema.adComputers.lastLogon));
 
-  const totalSynced = computers.length;
-  const totalCorrelated = computers.filter(c => c.correlatedDeviceId !== null).length;
-  const staleAccounts = computers.filter(c => {
-    if (!c.lastLogon) return true;
-    const ninetyDaysAgo = new Date();
-    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-    return c.lastLogon < ninetyDaysAgo;
-  }).length;
+  const allDevices = await db
+    .select({
+      id: schema.devices.id,
+      hostname: schema.devices.hostname,
+      domainStatus: schema.devices.domainStatus,
+      agentInstalled: schema.devices.agentInstalled,
+      operatingSystem: schema.devices.operatingSystem,
+      operatingSystemEdition: schema.devices.operatingSystemEdition,
+    })
+    .from(schema.devices);
+
+  const compliance = buildAdComplianceReport(allDevices, computers);
+  const totalSynced = compliance.totalAdComputers;
+  const totalCorrelated = compliance.correlatedCount;
+  const staleAccounts = compliance.staleAdCount;
 
   return (
     <div className="p-6 space-y-6 max-w-7xl">
@@ -83,6 +91,34 @@ export default async function ActiveDirectoryPage() {
             <div className="border rounded-xl p-4 bg-card">
               <h4 className="text-sm font-medium text-muted-foreground mb-1">Stale Accounts (&gt;90d)</h4>
               <p className="font-semibold text-xl text-amber-500">{staleAccounts}</p>
+            </div>
+          </div>
+
+          {/* AD vs Endpoint Compliance & Anomaly Strip */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="border rounded-xl p-4 bg-card">
+              <h4 className="text-xs font-medium text-muted-foreground">Workgroup Endpoints (LAN)</h4>
+              <p className="font-semibold text-lg mt-1 text-amber-500">{compliance.workgroupCount}</p>
+            </div>
+            <div className="border rounded-xl p-4 bg-card">
+              <h4 className="text-xs font-medium text-muted-foreground">Disabled AD Accounts</h4>
+              <p className="font-semibold text-lg mt-1">{compliance.disabledAdCount}</p>
+            </div>
+            <div className="border rounded-xl p-4 bg-card">
+              <h4 className="text-xs font-medium text-muted-foreground">Legacy Win 7 / Home Blocked</h4>
+              <p className="font-semibold text-lg mt-1">{compliance.legacyWindows7Count} / {compliance.homeEditionCount}</p>
+            </div>
+            <div className="border rounded-xl p-4 bg-card">
+              <h4 className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                {compliance.duplicateHostnames.length > 0 && <AlertTriangle className="size-3.5 text-destructive" />}
+                Duplicate Computer Names
+              </h4>
+              <p className="font-semibold text-lg mt-1">{compliance.duplicateHostnames.length}</p>
+              {compliance.duplicateHostnames.length > 0 && (
+                <p className="text-[11px] font-mono text-destructive truncate">
+                  {compliance.duplicateHostnames.join(', ')}
+                </p>
+              )}
             </div>
           </div>
 

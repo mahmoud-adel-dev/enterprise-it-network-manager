@@ -1,6 +1,7 @@
 'use server';
 
 import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
 import { createDeploymentJob, cancelDeploymentJob } from '@/server/services/deployments';
 import { revalidatePath } from 'next/cache';
 
@@ -12,9 +13,10 @@ export interface DeploymentActionResponse {
 
 export async function createDeploymentAction(formData: FormData): Promise<DeploymentActionResponse> {
   const session = await getSession();
-  if (!session) {
+  if (!session || !(await hasPermission(session.userId, 'deployments.create'))) {
     return { success: false, error: 'Unauthorized. Please sign in.' };
   }
+  if (process.env['LAB_ENABLE_SOFTWARE_DEPLOYMENT'] !== 'true') return {success:false,error:'Software deployment disabled in safety-review mode.'};
 
   const name = (formData.get('name') as string)?.trim();
   const applicationPackageId = (formData.get('applicationPackageId') as string)?.trim();
@@ -50,7 +52,7 @@ export async function createDeploymentAction(formData: FormData): Promise<Deploy
 
 export async function cancelDeploymentAction(jobId: string): Promise<DeploymentActionResponse> {
   const session = await getSession();
-  if (!session) {
+  if (!session || !(await hasPermission(session.userId, 'deployments.cancel'))) {
     return { success: false, error: 'Unauthorized.' };
   }
 

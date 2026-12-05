@@ -29,13 +29,16 @@ public sealed class AgentOptions
 
     public long MaxPackageBytes { get; init; } = 2L * 1024 * 1024 * 1024;
 
-    public IReadOnlyList<AgentJobType> AllowedJobTypes { get; init; } =
+    public static readonly AgentJobType[] DefaultAllowedJobTypes =
     [
         AgentJobType.INSTALL_APPLICATION,
         AgentJobType.COLLECT_INVENTORY,
         AgentJobType.REFRESH_SOFTWARE_INVENTORY,
         AgentJobType.ROTATE_CREDENTIAL,
     ];
+
+    // Keep empty default so ConfigurationBinder reading appsettings.json does not append duplicate items.
+    public IReadOnlyList<AgentJobType> AllowedJobTypes { get; set; } = [];
 
     public InstallerOptions Installer { get; init; } = new();
 

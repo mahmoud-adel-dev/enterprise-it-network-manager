@@ -1,0 +1,110 @@
+Enterprise IT Network Manager v2.0.0 — Third-Party Software Notices & Licenses
+=================================================================================
+
+1. Bundled Runtimes & Tools
+---------------------------
+- Node.js (v24.19.0, win-x64): MIT License (full license text included at resources/runtime/node/LICENSE)
+- Electron (34.3.2, win32-x64): MIT License (full text at LICENSE & LICENSES.chromium.html in application root)
+- Microsoft .NET 8 Runtime (Self-Contained Win-x64 Libraries in EITServiceHost.exe & EndpointManagementAgent.exe): MIT License
+- Tajawal & Inter Fonts (15 self-hosted .woff2 files): SIL Open Font License 1.1
+
+2. Bundled .NET NuGet Packages
+------------------------------
+- Microsoft.Extensions.Hosting (8.0.0): MIT
+- Microsoft.Extensions.Hosting.WindowsServices (8.0.0): MIT
+- Microsoft.Extensions.Http (8.0.0): MIT
+- System.Management (8.0.0): MIT
+- System.Security.Cryptography.ProtectedData (8.0.0): MIT
+- System.ServiceProcess.ServiceController (8.0.0): MIT
+- Microsoft.NET.Test.Sdk (17.11.1): MIT
+- xunit (2.9.2): Apache-2.0
+- xunit.runner.visualstudio (2.8.2): Apache-2.0
+
+3. Staged Node.js Standalone Runtime Packages
+----------------------------------------------
+- @img/colour@1.1.0: MIT
+- @img/sharp-win32-x64@0.35.4: Apache-2.0 AND LGPL-3.0-or-later
+- @ldapjs/asn1@2.0.0: MIT
+- @ldapjs/attribute@1.0.0: MIT
+- @ldapjs/change@1.0.0: MIT
+- @ldapjs/controls@2.1.0: MIT
+- @ldapjs/dn@1.1.0: MIT
+- @ldapjs/filter@2.1.1: MIT
+- @ldapjs/messages@1.3.0: MIT
+- @ldapjs/protocol@1.2.1: MIT
+- @next/env@16.3.4: MIT
+- @swc/helpers@0.5.23: Apache-2.0
+- abstract-logging@2.0.1: MIT
+- assert-plus@1.0.0: MIT
+- backoff@2.5.0: MIT
+- bcryptjs@3.0.3: BSD-3-Clause
+- better-sqlite3@13.0.3: MIT
+- client-only@0.0.1: MIT
+- core-util-is@1.0.2: MIT
+- detect-libc@2.1.2: Apache-2.0
+- extsprintf@1.4.1: MIT
+- ldapjs@3.0.7: MIT
+- next@16.3.4: MIT
+- node-addon-api@8.9.2: MIT
+- once@1.4.0: ISC
+- precond@0.2.3: "See package"
+- process-warning@2.3.2: MIT
+- react@19.2.8: MIT
+- react-dom@19.2.8: MIT
+- semver@7.8.5: ISC
+- sharp@0.35.4: Apache-2.0
+- styled-jsx@5.1.6: MIT
+- vasync@2.2.1: MIT
+- verror@1.10.0: MIT
+- wrappy@1.0.2: ISC
+
+4. Direct Workspace Dependencies & Build Tooling
+------------------------------------------------
+- @radix-ui/react-avatar@1.2.6 (dependencies): MIT
+- @radix-ui/react-checkbox@1.3.11 (dependencies): MIT
+- @radix-ui/react-collapsible@1.1.20 (dependencies): MIT
+- @radix-ui/react-dialog@1.1.23 (dependencies): MIT
+- @radix-ui/react-dropdown-menu@2.1.24 (dependencies): MIT
+- @radix-ui/react-label@2.1.15 (dependencies): MIT
+- @radix-ui/react-popover@1.1.23 (dependencies): MIT
+- @radix-ui/react-progress@1.1.16 (dependencies): MIT
+- @radix-ui/react-scroll-area@1.2.18 (dependencies): MIT
+- @radix-ui/react-select@2.3.7 (dependencies): MIT
+- @radix-ui/react-separator@1.1.15 (dependencies): MIT
+- @radix-ui/react-slot@1.3.3 (dependencies): MIT
+- @radix-ui/react-switch@1.3.7 (dependencies): MIT
+- @radix-ui/react-tabs@1.1.21 (dependencies): MIT
+- @radix-ui/react-toast@1.2.23 (dependencies): MIT
+- @radix-ui/react-tooltip@1.2.16 (dependencies): MIT
+- bcryptjs@3.0.3 (dependencies): BSD-3-Clause
+- better-sqlite3@13.0.3 (dependencies): MIT
+- class-variance-authority@0.7.1 (dependencies): Apache-2.0
+- clsx@2.1.1 (dependencies): MIT
+- cmdk@1.1.1 (dependencies): MIT
+- date-fns@4.4.0 (dependencies): MIT
+- drizzle-orm@0.45.2 (dependencies): Apache-2.0
+- jose@6.2.12 (dependencies): MIT
+- ldapjs@3.0.7 (dependencies): MIT
+- lucide-react@1.41.0 (dependencies): ISC
+- next@16.3.4 (dependencies): MIT
+- next-auth@5.0.0-beta.32 (dependencies): ISC
+- react@19.2.8 (dependencies): MIT
+- react-dom@19.2.8 (dependencies): MIT
+- tailwind-merge@3.6.0 (dependencies): MIT
+- uuid@14.0.2 (dependencies): MIT
+- zod@4.5.4 (dependencies): MIT
+- @electron/packager@18.4.1 (devDependencies): BSD-2-Clause
+- @tailwindcss/postcss@4.3.3 (devDependencies): MIT
+- @types/better-sqlite3@9.6.0 (devDependencies): MIT
+- @types/ldapjs@3.0.6 (devDependencies): MIT
+- @types/node@20.19.43 (devDependencies): MIT
+- @types/react@19.2.18 (devDependencies): MIT
+- @types/react-dom@19.2.7 (devDependencies): MIT
+- @types/uuid@11.0.0 (devDependencies): MIT
+- drizzle-kit@0.31.10 (devDependencies): MIT
+- electron@34.3.2 (devDependencies): MIT
+- eslint@9.39.5 (devDependencies): MIT
+- eslint-config-next@16.3.4 (devDependencies): MIT
+- tailwindcss@4.3.3 (devDependencies): MIT
+- tsx@4.23.13 (devDependencies): MIT
+- typescript@5.9.3 (devDependencies): Apache-2.0

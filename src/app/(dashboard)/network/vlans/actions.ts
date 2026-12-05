@@ -4,6 +4,7 @@ import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { getSession } from '@/server/auth/session';
+import { hasPermission } from '@/server/auth/rbac';
 import { auditAction } from '@/server/services/audit';
 import { revalidatePath } from 'next/cache';
 
@@ -14,7 +15,7 @@ export interface VlanActionResponse {
 
 export async function createVlanAction(formData: FormData): Promise<VlanActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'network.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const vlanNumber = parseInt(formData.get('vlanNumber') as string, 10);
   const name = (formData.get('name') as string)?.trim();
@@ -67,7 +68,7 @@ export async function createVlanAction(formData: FormData): Promise<VlanActionRe
 
 export async function deleteVlanAction(vlanId: string): Promise<VlanActionResponse> {
   const session = await getSession();
-  if (!session) return { success: false, error: 'Unauthorized.' };
+  if (!session || !(await hasPermission(session.userId, 'network.manage'))) return { success: false, error: 'Unauthorized.' };
 
   const vlan = await db.select().from(schema.vlans).where(eq(schema.vlans.id, vlanId)).get();
   if (!vlan) return { success: false, error: 'VLAN not found.' };

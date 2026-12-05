@@ -136,15 +136,26 @@ public sealed class JobExecutor(
                 Status: AgentJobStatus.INSTALLING,
                 ObservedAt: DateTimeOffset.UtcNow), cancellationToken).ConfigureAwait(false);
 
-            // 6. Execute installer
-            var execResult = await installerEngine.ExecuteAsync(
-                downloadResult.FilePath,
-                payload.InstallerType,
-                payload.InstallerArguments,
-                payload.SuccessExitCodes,
-                payload.TimeoutMinutes ?? 120,
-                payload.AllowKillOnTimeout,
-                cancellationToken).ConfigureAwait(false);
+            // 6. Execute installer while maintaining an independent background lease renewal heartbeat
+            using var leaseCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var leaseRenewTask = MaintainLeaseAsync(job.Id, job.LeaseToken, leaseCts.Token);
+            InstallerExecutionResult execResult;
+            try
+            {
+                execResult = await installerEngine.ExecuteAsync(
+                    downloadResult.FilePath,
+                    payload.InstallerType,
+                    payload.InstallerArguments,
+                    payload.SuccessExitCodes,
+                    payload.TimeoutMinutes ?? 120,
+                    payload.AllowKillOnTimeout,
+                    cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                await leaseCts.CancelAsync().ConfigureAwait(false);
+                try { await leaseRenewTask.ConfigureAwait(false); } catch { /* ignore cancellation */ }
+            }
 
             if (!execResult.Started || execResult.TimedOut || !string.IsNullOrEmpty(execResult.ErrorCode))
             {
@@ -210,7 +221,7 @@ public sealed class JobExecutor(
         if (cred == null) return;
 
         var inventory = await inventoryProvider.CollectInventoryAsync(cancellationToken).ConfigureAwait(false);
-        await apiClient.SendHardwareInventoryAsync(new HardwareInventoryRequest(cred.DeviceId, "1.0.0", inventory), cancellationToken).ConfigureAwait(false);
+        await apiClient.SendHardwareInventoryAsync(new HardwareInventoryRequest(cred.DeviceId, Worker.AgentVersion, inventory), cancellationToken).ConfigureAwait(false);
 
         await apiClient.ReportJobStatusAsync(job.Id, new JobStatusRequest(
             LeaseToken: job.LeaseToken,
@@ -224,7 +235,7 @@ public sealed class JobExecutor(
         if (cred == null) return;
 
         var apps = await softwareProvider.CollectInstalledSoftwareAsync(cancellationToken).ConfigureAwait(false);
-        await apiClient.SendSoftwareInventoryAsync(new SoftwareInventoryRequest(cred.DeviceId, "1.0.0", apps, DateTimeOffset.UtcNow), cancellationToken).ConfigureAwait(false);
+        await apiClient.SendSoftwareInventoryAsync(new SoftwareInventoryRequest(cred.DeviceId, Worker.AgentVersion, apps, DateTimeOffset.UtcNow), cancellationToken).ConfigureAwait(false);
 
         await apiClient.ReportJobStatusAsync(job.Id, new JobStatusRequest(
             LeaseToken: job.LeaseToken,
@@ -251,5 +262,25 @@ public sealed class JobExecutor(
             LeaseToken: job.LeaseToken,
             Status: AgentJobStatus.SUCCESS,
             ObservedAt: DateTimeOffset.UtcNow), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task MaintainLeaseAsync(Guid jobId, string leaseToken, CancellationToken leaseCancellationToken)
+    {
+        try
+        {
+            while (!leaseCancellationToken.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromMinutes(15), leaseCancellationToken).ConfigureAwait(false);
+                await apiClient.RenewJobLeaseAsync(jobId, new LeaseRenewalRequest(leaseToken, ExtendMinutes: 30), leaseCancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (leaseCancellationToken.IsCancellationRequested)
+        {
+            // Normal completion
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Background lease renewal stopped for job {JobId}.", jobId);
+        }
     }
 }

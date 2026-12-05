@@ -1,15 +1,21 @@
 import 'server-only';
 import { db } from '@/server/db';
 import * as schema from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
+import { validateLanScope, lanHostCount } from '@/lib/lan-scope';
 import { recordSystemEvent } from '@/server/services/audit';
+import { resolveAllowedDiscoveryCidrs } from '@/server/services/local-subnets';
 import {
   type DiscoveredNetworkHost,
+  isIpInCidr,
+  isPingReplyAlive,
   normalizeMacAddress,
   parseNeighborTable,
   parseNmapXml,
 } from '@/server/services/discovery-network';
+import * as dns from 'dns';
 import * as net from 'net';
+import * as os from 'os';
 import * as cp from 'child_process';
 import { promisify } from 'util';
 
@@ -26,22 +32,22 @@ export async function runNetworkDiscovery(runId: string) {
   if (!run) return;
 
   try {
-    await db.update(schema.discoveryRuns).set({ status: 'RUNNING' }).where(eq(schema.discoveryRuns.id, runId));
+    const claimed = db.update(schema.discoveryRuns).set({status:'RUNNING',startedAt:new Date()}).where(and(eq(schema.discoveryRuns.id,runId),eq(schema.discoveryRuns.status,'PENDING'))).returning({id:schema.discoveryRuns.id}).get();
+    if (!claimed) return;
 
     // Parse CIDR targets
     const targets = run.scope.cidr.split(',').map((s) => s.trim()).filter(Boolean);
 
     let hostsResponded = 0;
+    let hostsChecked = 0;
+    let saveErrors = 0;
+    if (targets.length !== 1) throw new Error('Exactly one approved subnet per run is required.');
 
+    const allowedCidrs = resolveAllowedDiscoveryCidrs();
     for (const target of targets) {
-      if (!isValidCidr(target)) {
-        await recordSystemEvent({
-          event: 'DISCOVERY_ERROR',
-          metadata: { message: `Invalid CIDR: ${target}`, runId },
-          severity: 'WARN',
-        });
-        continue;
-      }
+      if (process.env.DISCOVERY_ENABLED !== 'true') throw new Error('Discovery disabled.');
+      const scopeError = validateLanScope(target, allowedCidrs);
+      if (scopeError) throw new Error(scopeError);
 
       // 1. Perform Ping Sweep using Nmap (if installed) or Native Socket/Ping Fallback
       const activeHosts = new Map<string, DiscoveredNetworkHost>();
@@ -72,7 +78,27 @@ export async function runNetworkDiscovery(runId: string) {
         }
       }
 
-      // 2. Classify active hosts. These TCP probes also warm the local ARP/neighbor cache.
+      hostsChecked += lanHostCount(target);
+
+      // Read the neighbor cache after probing so native fallback scans capture ARP-reachable hosts & MACs.
+      const neighborMacs = await readNeighborMacAddresses();
+      for (const [ip, mac] of neighborMacs.entries()) {
+        if (isIpInCidr(ip, target) && !activeHosts.has(ip)) {
+          activeHosts.set(ip, { ip, mac });
+        }
+      }
+
+      const localNics = getLocalNicMap();
+      const localTelemetry = getLocalOsTelemetry();
+      for (const [ip, host] of activeHosts.entries()) {
+        const localNic = localNics.get(ip);
+        if (localNic) {
+          if (!host.mac && localNic.mac) host.mac = localNic.mac;
+          if (!host.hostname && localNic.hostname) host.hostname = localNic.hostname;
+        }
+      }
+
+      // 2. Classify active hosts and resolve hostnames.
       const classifiedHosts: Array<{
         host: DiscoveredNetworkHost;
         classification: Awaited<ReturnType<typeof classifyDevice>>;
@@ -80,18 +106,22 @@ export async function runNetworkDiscovery(runId: string) {
 
       for (const host of activeHosts.values()) {
         try {
-          const classification = await classifyDevice(host.ip);
+          const [classification, resolvedHostname] = await Promise.all([
+            classifyDevice(host.ip),
+            host.hostname ? Promise.resolve(host.hostname) : resolveHostname(host.ip),
+          ]);
+          if (resolvedHostname && !host.hostname) {
+            host.hostname = resolvedHostname;
+          }
           classifiedHosts.push({ host, classification });
         } catch (scanErr) {
           console.error(`Failed to classify ${host.ip}:`, scanErr);
         }
       }
 
-      // Read the cache after probing so native fallback scans can resolve local MAC addresses.
-      const neighborMacs = await readNeighborMacAddresses();
-
       for (const { host, classification } of classifiedHosts) {
-        const macAddress = normalizeMacAddress(host.mac) ?? neighborMacs.get(host.ip);
+        const isLocalHost = localNics.has(host.ip);
+        const macAddress = normalizeMacAddress(host.mac) ?? neighborMacs.get(host.ip) ?? localNics.get(host.ip)?.mac;
         const hostname = host.hostname;
         const vendor = host.vendor;
 
@@ -109,12 +139,21 @@ export async function runNetworkDiscovery(runId: string) {
           const existing = await db
             .select({
               id: schema.devices.id,
+              hostname: schema.devices.hostname,
               agentInstalled: schema.devices.agentInstalled,
               macAddress: schema.devices.macAddress,
+              operatingSystem: schema.devices.operatingSystem,
+              osClassification: schema.devices.osClassification,
             })
             .from(schema.devices)
             .where(eq(schema.devices.ipAddress, host.ip))
             .get();
+
+          const osFields = isLocalHost
+            ? localTelemetry
+            : {
+                operatingSystem: classification.os,
+              };
 
           if (!existing && classification.type !== 'SWITCH' && classification.type !== 'ROUTER') {
              // Provisionally add unmanaged device
@@ -123,39 +162,49 @@ export async function runNetworkDiscovery(runId: string) {
                hostname: hostname || `Unknown-${host.ip.replace(/\./g, '-')}`,
                ipAddress: host.ip,
                macAddress,
-               operatingSystem: classification.os,
+               ...osFields,
+               domainStatus: 'UNKNOWN',
                managementStatus: 'DISCOVERED',
                onlineStatus: 'ONLINE',
                approvalStatus: 'PENDING',
                firstSeenAt: new Date(),
                lastSeenAt: new Date(),
              });
-          } else if (existing) {
+          } else if (
+            existing &&
+            !existing.agentInstalled &&
+            (!existing.macAddress || !macAddress || normalizeMacAddress(existing.macAddress) === macAddress)
+          ) {
+            const shouldUpdateHostname = Boolean(hostname && existing.hostname.startsWith('Unknown-'));
             await db
               .update(schema.devices)
               .set({
                 onlineStatus: 'ONLINE',
                 lastSeenAt: new Date(),
-                ...(macAddress && (!existing.agentInstalled || !existing.macAddress) ? { macAddress } : {}),
+                ...(macAddress && !existing.macAddress ? { macAddress } : {}),
+                ...(shouldUpdateHostname ? { hostname } : {}),
+                ...(isLocalHost ? localTelemetry : {}),
               })
-              .where(eq(schema.devices.id, existing.id));
+              .where(and(eq(schema.devices.id, existing.id), eq(schema.devices.agentInstalled, false)));
           }
 
           hostsResponded++;
         } catch (scanErr) {
+           saveErrors++;
            console.error(`Failed to save scan result for ${host.ip}:`, scanErr);
         }
       }
     }
 
     await db.update(schema.discoveryRuns).set({
-      status: 'COMPLETED',
+      status: saveErrors ? 'FAILED' : 'COMPLETED',
       completedAt: new Date(),
-      hostsResponded,
-    }).where(eq(schema.discoveryRuns.id, runId));
+      hostsChecked, hostsResponded,
+      errors: saveErrors ? JSON.stringify([`${saveErrors} result writes failed; review partial results.`]) : null,
+    }).where(and(eq(schema.discoveryRuns.id, runId),eq(schema.discoveryRuns.status,'RUNNING')));
 
     await recordSystemEvent({
-      event: 'DISCOVERY_COMPLETED',
+      event: saveErrors ? 'DISCOVERY_ERROR' : 'DISCOVERY_COMPLETED',
       metadata: { runId, hostsResponded, subnets: targets },
     });
 
@@ -165,12 +214,8 @@ export async function runNetworkDiscovery(runId: string) {
       status: 'FAILED',
       errors: JSON.stringify([errorMsg]),
       completedAt: new Date(),
-    }).where(eq(schema.discoveryRuns.id, runId));
+    }).where(and(eq(schema.discoveryRuns.id, runId),eq(schema.discoveryRuns.status,'RUNNING')));
   }
-}
-
-function isValidCidr(cidr: string): boolean {
-  return /^([0-9]{1,3}\.){3}[0-9]{1,3}\/[0-9]{1,2}$/.test(cidr);
 }
 
 // Basic classification engine
@@ -259,22 +304,89 @@ function parseCidrToIps(cidr: string, maxHosts = 254): string[] {
 
 async function probeHostAlive(ip: string): Promise<boolean> {
   // Test common ports concurrently for fast discovery
-  const ports = [445, 135, 80, 22, 443, 3389];
+  const ports = [445, 135, 80, 22, 443, 3389, 8080];
   const portChecks = ports.map((p) => checkPort(ip, p, 400));
   const results = await Promise.all(portChecks);
   if (results.some(Boolean)) return true;
 
-  // Fallback to ping command
+  // Fallback to ping command (2 probes with longer timeout for Wi-Fi devices)
   try {
     const pingArgs = process.platform === 'win32'
-      ? ['-n', '1', '-w', '400', ip]
+      ? ['-n', '2', '-w', '600', ip]
       : process.platform === 'darwin'
-        ? ['-c', '1', '-W', '1000', ip]
-        : ['-c', '1', '-W', '1', ip];
-    await execFile('ping', pingArgs, { timeout: 1500, windowsHide: true });
-    return true;
+        ? ['-c', '2', '-W', '1000', ip]
+        : ['-c', '2', '-W', '1', ip];
+    const { stdout } = await execFile('ping', pingArgs, { timeout: 2500, windowsHide: true });
+    return isPingReplyAlive(stdout, ip);
+  } catch (err: unknown) {
+    const stdout = (err as { stdout?: string } | null)?.stdout;
+    return stdout ? isPingReplyAlive(stdout, ip) : false;
+  }
+}
+
+function getLocalNicMap(): Map<string, { mac?: string; hostname: string }> {
+  const map = new Map<string, { mac?: string; hostname: string }>();
+  const hostname = os.hostname();
+  const interfaces = os.networkInterfaces();
+  for (const entries of Object.values(interfaces)) {
+    if (!entries) continue;
+    for (const entry of entries) {
+      if (entry.family === 'IPv4' && !entry.internal) {
+        map.set(entry.address, {
+          mac: normalizeMacAddress(entry.mac),
+          hostname,
+        });
+      }
+    }
+  }
+  return map;
+}
+
+function getLocalOsTelemetry() {
+  const release = os.release();
+  const version = typeof os.version === 'function' ? os.version() : `${os.type()} ${release}`;
+  const buildParts = release.split('.');
+  const buildNum = buildParts.length >= 3 ? Number(buildParts[2]) : NaN;
+  const verLower = version.toLowerCase();
+
+  let osClassification = 'other';
+  if (process.platform === 'win32') {
+    if (verLower.includes('server')) osClassification = 'windowsserver';
+    else if (verLower.includes('windows 11') || (!Number.isNaN(buildNum) && buildNum >= 22000)) {
+      osClassification = 'windows11';
+    } else if (verLower.includes('windows 10') || verLower.includes('windows')) {
+      osClassification = 'windows10';
+    }
+  }
+
+  let operatingSystemEdition: string | undefined;
+  if (verLower.includes('enterprise')) operatingSystemEdition = 'Enterprise';
+  else if (verLower.includes('pro')) operatingSystemEdition = 'Pro';
+  else if (verLower.includes('home')) operatingSystemEdition = 'Home';
+  else if (verLower.includes('standard')) operatingSystemEdition = 'Standard';
+
+  return {
+    operatingSystem: version,
+    operatingSystemEdition,
+    osVersion: release,
+    osBuild: !Number.isNaN(buildNum) ? String(buildNum) : undefined,
+    osClassification,
+    architecture: os.arch(),
+    cpu: os.cpus()[0]?.model,
+    cpuCores: os.cpus().length,
+    totalMemory: os.totalmem(),
+  };
+}
+
+async function resolveHostname(ip: string, timeoutMs = 350): Promise<string | undefined> {
+  try {
+    const names = await Promise.race([
+      dns.promises.reverse(ip),
+      new Promise<string[]>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
+    ]);
+    return names[0] || undefined;
   } catch {
-    return false;
+    return undefined;
   }
 }
 

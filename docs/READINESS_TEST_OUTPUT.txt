@@ -1,0 +1,120 @@
+TAP version 13
+# (node:1011) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: legacy joined contract normalizes
+ok 1 - legacy joined contract normalizes
+  ---
+  duration_ms: 1.047451
+  type: 'test'
+  ...
+# Subtest: new joined contract normalizes
+ok 2 - new joined contract normalizes
+  ---
+  duration_ms: 0.127988
+  type: 'test'
+  ...
+# Subtest: unknown does not become workgroup
+ok 3 - unknown does not become workgroup
+  ---
+  duration_ms: 0.163094
+  type: 'test'
+  ...
+# Subtest: workgroup remains workgroup
+ok 4 - workgroup remains workgroup
+  ---
+  duration_ms: 0.092671
+  type: 'test'
+  ...
+# Subtest: approved recent Pro workstation is a preliminary candidate
+ok 5 - approved recent Pro workstation is a preliminary candidate
+  ---
+  duration_ms: 1.362419
+  type: 'test'
+  ...
+# Subtest: blocks unapproved
+ok 6 - blocks unapproved
+  ---
+  duration_ms: 0.366508
+  type: 'test'
+  ...
+# Subtest: blocks unmanaged
+ok 7 - blocks unmanaged
+  ---
+  duration_ms: 0.096418
+  type: 'test'
+  ...
+# Subtest: blocks uninstalled
+ok 8 - blocks uninstalled
+  ---
+  duration_ms: 0.086772
+  type: 'test'
+  ...
+# Subtest: blocks offline
+ok 9 - blocks offline
+  ---
+  duration_ms: 0.2367
+  type: 'test'
+  ...
+# Subtest: blocks stale
+ok 10 - blocks stale
+  ---
+  duration_ms: 0.327702
+  type: 'test'
+  ...
+# Subtest: blocks future
+ok 11 - blocks future
+  ---
+  duration_ms: 0.123764
+  type: 'test'
+  ...
+# Subtest: blocks noInventory
+ok 12 - blocks noInventory
+  ---
+  duration_ms: 0.060836
+  type: 'test'
+  ...
+# Subtest: blocks staleInventory
+ok 13 - blocks staleInventory
+  ---
+  duration_ms: 0.046189
+  type: 'test'
+  ...
+# Subtest: blocks alreadyJoined
+ok 14 - blocks alreadyJoined
+  ---
+  duration_ms: 0.048221
+  type: 'test'
+  ...
+# Subtest: blocks unknown
+ok 15 - blocks unknown
+  ---
+  duration_ms: 0.046989
+  type: 'test'
+  ...
+# Subtest: blocks home
+ok 16 - blocks home
+  ---
+  duration_ms: 1.292463
+  type: 'test'
+  ...
+# Subtest: blocks server
+ok 17 - blocks server
+  ---
+  duration_ms: 0.077726
+  type: 'test'
+  ...
+# Subtest: blocks unconfirmedEdition
+ok 18 - blocks unconfirmedEdition
+  ---
+  duration_ms: 0.037468
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 170.76339

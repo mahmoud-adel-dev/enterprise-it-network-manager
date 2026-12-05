@@ -165,10 +165,10 @@ export function DiscoveryRunsTable({ runs }: { runs: DiscoveryRunItem[] }) {
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="border-b bg-muted/40 text-muted-foreground">
-                          <th className="text-left px-3 py-2 font-medium">IP Address</th>
-                          <th className="text-left px-3 py-2 font-medium">Hostname</th>
-                          <th className="text-left px-3 py-2 font-medium">MAC Address</th>
-                          <th className="text-left px-3 py-2 font-medium">Vendor</th>
+                          <th className="text-start px-3 py-2 font-medium">IP Address</th>
+                          <th className="text-start px-3 py-2 font-medium">Hostname</th>
+                          <th className="text-start px-3 py-2 font-medium">MAC Address</th>
+                          <th className="text-start px-3 py-2 font-medium">Vendor</th>
                           <th className="text-center px-3 py-2 font-medium">Method</th>
                         </tr>
                       </thead>

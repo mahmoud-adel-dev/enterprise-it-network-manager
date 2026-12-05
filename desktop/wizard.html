@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';" />
+  <title>Enterprise IT Network Manager — Initial Configuration Wizard</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0F172A; color: #F8FAFC; padding: 24px; }
+    .wrap { max-width: 780px; margin: 0 auto; background: #1E293B; border: 1px solid #334155; border-radius: 14px; overflow: hidden; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid #334155; background: #0F172A; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 42px; height: 42px; border-radius: 10px; }
+    .brand h1 { font-size: 16px; margin: 0; }
+    .brand p { font-size: 11px; color: #06B6D4; margin: 2px 0 0; }
+    .lang-btn { background: #2563EB; color: #FFF; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-weight: 600; }
+    .form { padding: 20px 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 11.5px; color: #CBD5E1; margin-bottom: 5px; font-weight: 600; }
+    input, select {
+      width: 100%; background: #0F172A; color: #FFFFFF; border: 1px solid #334155;
+      border-radius: 7px; padding: 8px 10px; font-size: 12.5px;
+    }
+    .row-btn { display: flex; gap: 8px; }
+    .row-btn button { white-space: nowrap; background: #334155; color: #F8FAFC; border: 1px solid #475569; border-radius: 7px; padding: 0 12px; cursor: pointer; font-size: 12px; }
+    .notice {
+      background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.35);
+      border-radius: 8px; padding: 10px 12px; font-size: 11.5px; color: #CFFAFE;
+    }
+    .err { display: none; background: rgba(239,68,68,0.18); border: 1px solid #EF4444; padding: 10px 12px; border-radius: 8px; font-size: 12px; color: #FECACA; }
+    .footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px; border-top: 1px solid #334155; background: #0F172A; }
+    .primary { background: #2563EB; color: #FFF; border: none; border-radius: 8px; padding: 10px 20px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <img src="./assets/app.png" alt="Logo" />
+        <div>
+          <h1 id="hdrTitle">Enterprise IT Network Manager — Setup Wizard</h1>
+          <p id="hdrSub">Configure local runtime, independent encryption keys, and infrastructure bounds</p>
+        </div>
+      </div>
+      <button type="button" class="lang-btn" onclick="toggleLang()" id="langBtn">العربية</button>
+    </div>
+
+    <form id="wizardForm" class="form" onsubmit="submitForm(event)">
+      <div id="errBox" class="err full"></div>
+      <div class="notice full" id="secNotice">
+        Security guarantee: Unique cryptographic keys (AUTH_SECRET, ENCRYPTION_MASTER_KEY, SWITCH_CONFIG_KEY, AD_CONFIG_KEY, SNMP_CONFIG_KEY) will be generated locally. No default admin password is created; you will create your Administrator login next in the console. Network discovery &amp; software deployment remain disabled until enabled explicitly.
+      </div>
+
+      <div>
+        <label id="lblSetupType">Setup Mode</label>
+        <select name="setupMode" id="setupMode" onchange="toggleImport()">
+          <option value="new">New Clean Installation</option>
+          <option value="import">Import Existing Installation / Backup Database</option>
+        </select>
+      </div>
+
+      <div>
+        <label id="lblInstallMode">Installation Architecture Mode</label>
+        <select name="installMode" id="installMode" onchange="onModeChange()">
+          <option value="DESKTOP">Desktop Administration Mode (Localhost Loopback)</option>
+          <option value="SERVER_SERVICE">Enterprise Management Server Mode (Service / LAN Ready)</option>
+        </select>
+      </div>
+
+      <div id="importRow" class="full" style="display:none;">
+        <label id="lblImportPath">Existing SQLite Backup (.sqlite) or Data Directory</label>
+        <div class="row-btn">
+          <input type="text" name="importSourcePath" id="importSourcePath" placeholder="Optional path to existing endpoint-manager.sqlite" />
+          <button type="button" onclick="pickImportFile()">Browse File...</button>
+        </div>
+      </div>
+
+      <div>
+        <label id="lblOrg">Organization Name *</label>
+        <input type="text" name="organizationName" id="organizationName" value="Corporate IT Operations" required />
+      </div>
+
+      <div>
+        <label id="lblHost">Local Server Bind IP (This PC Only: 127.0.0.1 or 0.0.0.0)</label>
+        <input type="text" name="hostname" id="hostname" list="localBindHosts" value="127.0.0.1" required />
+        <datalist id="localBindHosts">
+          <option value="127.0.0.1">127.0.0.1 (Localhost Only)</option>
+          <option value="0.0.0.0">0.0.0.0 (All Local LAN Adapters)</option>
+        </datalist>
+      </div>
+
+      <div class="full">
+        <label id="lblDataDir">Persistent Data Directory (database, config, logs, backups, packages, certificates)</label>
+        <div class="row-btn">
+          <input type="text" name="dataDir" id="dataDir" required />
+          <button type="button" onclick="pickDataDir()">Browse Folder...</button>
+        </div>
+      </div>
+
+      <div>
+        <label id="lblPort">Local Application Port *</label>
+        <input type="number" name="port" id="port" min="1024" max="65535" value="3443" required />
+      </div>
+
+      <div>
+        <label id="lblBackupDir">Dedicated Backup Folder</label>
+        <div class="row-btn">
+          <input type="text" name="backupDir" id="backupDir" />
+          <button type="button" onclick="pickBackupDir()">Browse...</button>
+        </div>
+      </div>
+
+      <div>
+        <label id="lblScope">Authorized LAN Discovery CIDRs (Disabled by default; optional)</label>
+        <input type="text" name="allowedCidrs" id="allowedCidrs" placeholder="e.g. 10.10.0.0/24,192.168.1.0/24" />
+      </div>
+
+      <div>
+        <label id="lblAd">Active Directory Domain FQDN (Optional)</label>
+        <input type="text" name="adDomain" id="adDomain" placeholder="e.g. corp.example.internal" />
+      </div>
+
+      <div class="full">
+        <label id="lblCisco">Approved Cisco Management IPs (Comma-separated private IPs; optional)</label>
+        <input type="text" name="switchIps" id="switchIps" placeholder="e.g. 10.10.0.2,10.10.0.3" />
+      </div>
+
+      <div>
+        <label id="lblHttpsCert">HTTPS TLS Certificate PEM (Optional for LAN mode)</label>
+        <input type="text" name="httpsCertPath" id="httpsCertPath" placeholder="Leave blank for Desktop HTTP loopback" />
+      </div>
+
+      <div>
+        <label id="lblHttpsKey">HTTPS TLS Private Key PEM (Optional for LAN mode)</label>
+        <input type="text" name="httpsKeyPath" id="httpsKeyPath" placeholder="Leave blank for Desktop HTTP loopback" />
+      </div>
+
+      <div class="full footer">
+        <button type="submit" class="primary" id="submitBtn">Save Configuration &amp; Launch Application</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    let lang = 'en';
+    let machineDir = '';
+    let userDir = '';
+
+    window.eitDesktop?.getWizardDefaults().then((d) => {
+      if (!d) return;
+      machineDir = d.machineDataDir;
+      userDir = d.userDataDir;
+      document.getElementById('installMode').value = d.defaultMode || 'DESKTOP';
+      document.getElementById('dataDir').value = d.defaultDataDir;
+      document.getElementById('backupDir').value = d.defaultBackupDir;
+      document.getElementById('port').value = String(d.defaultPort || 3443);
+      document.getElementById('organizationName').value = d.defaultOrg || 'Corporate IT Operations';
+      document.getElementById('hostname').value = d.defaultHostname || (d.defaultMode === 'SERVER_SERVICE' ? '0.0.0.0' : '127.0.0.1');
+      const dl = document.getElementById('localBindHosts');
+      if (dl && Array.isArray(d.localIps)) {
+        for (const ip of d.localIps) {
+          if (ip === '127.0.0.1') continue;
+          const opt = document.createElement('option');
+          opt.value = ip;
+          opt.textContent = ip + ' (Detected Local PC Adapter)';
+          dl.appendChild(opt);
+        }
+      }
+    });
+
+    function toggleImport() {
+      document.getElementById('importRow').style.display =
+        document.getElementById('setupMode').value === 'import' ? 'block' : 'none';
+    }
+
+    function onModeChange() {
+      const m = document.getElementById('installMode').value;
+      const d = m === 'SERVER_SERVICE' ? machineDir : userDir;
+      if (d) {
+        document.getElementById('dataDir').value = d;
+        document.getElementById('backupDir').value = d + '\\backups';
+      }
+      document.getElementById('hostname').value = m === 'SERVER_SERVICE' ? '0.0.0.0' : '127.0.0.1';
+    }
+
+    async function pickDataDir() {
+      const p = await window.eitDesktop.browseDirectory(document.getElementById('dataDir').value);
+      if (p) {
+        document.getElementById('dataDir').value = p;
+        document.getElementById('backupDir').value = p + '\\backups';
+      }
+    }
+
+    async function pickBackupDir() {
+      const p = await window.eitDesktop.browseDirectory(document.getElementById('backupDir').value);
+      if (p) document.getElementById('backupDir').value = p;
+    }
+
+    async function pickImportFile() {
+      const p = await window.eitDesktop.browseFile([{ name: 'SQLite Database', extensions: ['sqlite', 'db'] }]);
+      if (p) document.getElementById('importSourcePath').value = p;
+    }
+
+    function toggleLang() {
+      lang = lang === 'en' ? 'ar' : 'en';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('langBtn').textContent = lang === 'en' ? 'العربية' : 'English';
+      document.getElementById('hdrTitle').textContent = lang === 'ar'
+        ? 'مدير شبكات المؤسسات — معالج التهيئة الأولية'
+        : 'Enterprise IT Network Manager — Setup Wizard';
+      document.getElementById('submitBtn').textContent = lang === 'ar'
+        ? 'حفظ الإعدادات وتشغيل النظام'
+        : 'Save Configuration & Launch Application';
+      document.getElementById('lblOrg').textContent = lang === 'ar' ? 'اسم المؤسسة *' : 'Organization Name *';
+      document.getElementById('lblHost').textContent = lang === 'ar'
+        ? 'عنوان ربط الخادم المحلي (لهذا الجهاز: 127.0.0.1 أو 0.0.0.0)'
+        : 'Local Server Bind IP (This PC Only: 127.0.0.1 or 0.0.0.0)';
+      document.getElementById('lblDataDir').textContent = lang === 'ar' ? 'مجلد حفظ البيانات (قاعدة البيانات والإعدادات والنسخ الاحتياطي)' : 'Persistent Data Directory (database, config, logs, backups, packages, certificates)';
+    }
+
+    async function submitForm(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('errBox');
+      errBox.style.display = 'none';
+      const fd = new FormData(e.target);
+      const payload = Object.fromEntries(fd.entries());
+      payload.language = lang;
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      const res = await window.eitDesktop.submitWizard(payload);
+      btn.disabled = false;
+      if (!res || !res.ok) {
+        errBox.textContent = res?.error || 'Configuration validation failed.';
+        errBox.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>

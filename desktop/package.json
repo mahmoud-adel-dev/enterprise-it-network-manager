@@ -1,0 +1,10 @@
+{
+  "name": "enterprise-it-network-manager",
+  "productName": "Enterprise IT Network Manager",
+  "shortName": "EIT Manager",
+  "version": "2.0.0",
+  "description": "Self-Contained Enterprise IT Infrastructure & Endpoint Management Platform",
+  "main": "main.cjs",
+  "author": "Enterprise IT Network Manager",
+  "license": "Proprietary"
+}
