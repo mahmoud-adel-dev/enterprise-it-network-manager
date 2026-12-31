@@ -28,6 +28,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Prepare Windows build paths
         run: |
+          git config --global core.longpaths true
           $inno = "${env:ProgramFiles(x86)}\Inno Setup 6"
           if (!(Test-Path "$inno\ISCC.exe")) {
             choco install innosetup --version=6.4.3 -y --no-progress
@@ -39,10 +40,17 @@ jobs:
       - name: Compile and package
         run: |
           $env:AUTH_SECRET = node -p "require('crypto').randomBytes(48).toString('hex')"
-          ./scripts/prepare-runtime.ps1
-          ./scripts/build-agent.ps1
-          ./scripts/build-desktop.ps1
-          ./scripts/build-installer.ps1
+          foreach ($stage in 'prepare-runtime','build-agent','build-desktop','build-installer') {
+            Write-Host "Building $stage"
+            pwsh -NoProfile -File "./scripts/$stage.ps1" 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/build.log"
+            if ($LASTEXITCODE -ne 0) {
+              Get-Content "$env:RUNNER_TEMP/build.log" -Tail 22 | ForEach-Object {
+                $line = "$_" -replace '\x1b\[[0-9;]*m',''
+                Write-Host "::error title=${stage}::$line"
+              }
+              throw "Failed $stage"
+            }
+          }
           Get-FileHash release/*.exe
       - uses: actions/upload-artifact@v4
         with:
