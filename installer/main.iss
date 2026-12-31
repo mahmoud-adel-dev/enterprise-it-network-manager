@@ -1,6 +1,6 @@
 #define AppName "Enterprise IT Network Manager"
 #define AppExeName "Enterprise IT Network Manager.exe"
-#define AppVersion "2.0.0"
+#define AppVersion "2.0.1"
 #define AppPublisher "Enterprise IT Network Manager"
 #define ServiceName "EnterpriseITNetworkManagerService"
 #ifndef SourceDistDir

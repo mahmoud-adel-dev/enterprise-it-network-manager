@@ -37,8 +37,8 @@ const path = require('node:path');
     asar: false,
     prune: true,
     icon: path.join(root, 'desktop', 'assets', 'app.ico'),
-    appVersion: '2.0.0',
-    buildVersion: '20261205.3',
+    appVersion: '2.0.1',
+    buildVersion: '20261231.1',
     appCopyright: 'Copyright (c) 2026 Enterprise IT Network Manager',
     win32metadata: {
       CompanyName: 'Enterprise IT Network Manager',

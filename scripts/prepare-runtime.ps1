@@ -30,6 +30,9 @@ if (-not $SkipNextBuild) {
     }
 }
 
+& $NodeExeSrc (Join-Path $PSScriptRoot "check-auth-routes.cjs")
+if ($LASTEXITCODE -ne 0) { throw "Authentication route check failed" }
+
 $StandaloneDir = Join-Path $Root ".next\standalone"
 if (-not (Test-Path (Join-Path $StandaloneDir "server.js"))) {
     throw "Next.js standalone output missing at $StandaloneDir\server.js"

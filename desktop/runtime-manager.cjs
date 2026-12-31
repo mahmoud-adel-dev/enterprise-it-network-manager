@@ -8,8 +8,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawn } = require('node:child_process');
 
-const APP_VERSION = '2.0.0';
-const BUILD_NUMBER = '20261205.3';
+const APP_VERSION = '2.0.1';
+const BUILD_NUMBER = '20261231.1';
 const RELEASE_DATE = '2026-12-05';
 
 function resolvePaths(isPackaged, userDataPath) {

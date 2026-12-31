@@ -3,6 +3,9 @@ import { getSession } from '@/server/auth/session';
 import { isSetupComplete } from '@/server/auth/rbac';
 import { LoginForm } from './login-form';
 
+// Setup state and sessions belong to the running installation.
+export const dynamic = 'force-dynamic';
+
 export const metadata = { title: 'Sign In — Endpoint Manager' };
 
 export default async function LoginPage({
