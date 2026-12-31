@@ -45,6 +45,8 @@ jobs:
         run: |
           Set-Location D:\eit
           $env:AUTH_SECRET = node -p "require('crypto').randomBytes(48).toString('hex')"
+          pnpm db:migrate
+          if ($LASTEXITCODE -ne 0) { throw "Database migration failed" }
           foreach ($stage in 'prepare-runtime','build-agent','build-desktop','build-installer') {
             Write-Host "Building $stage"
             pwsh -NoProfile -File "./scripts/$stage.ps1" 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/build.log"
