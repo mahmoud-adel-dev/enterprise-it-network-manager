@@ -40,6 +40,7 @@ Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "approveddiscovery"; Description: "Enable discovery on authorized private local networks only"; GroupDescription: "Network authorization:"; Flags: unchecked
 Name: "autostart"; Description: "Start {#AppName} Desktop Console when signing in to Windows"; GroupDescription: "Startup Options:"; Flags: unchecked
 
 [Files]
@@ -56,46 +57,6 @@ Name: "{commonstartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; IconFilenam
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
-var
-  DeploymentModePage: TInputOptionWizardPage;
-
-function IsServerServiceModeSelected: Boolean;
-var
-  CliMode: String;
-begin
-  CliMode := LowerCase(Trim(ExpandConstant('{param:MODE|}')));
-  if CliMode = 'server' then
-    Result := True
-  else if CliMode = 'desktop' then
-    Result := False
-  else if Assigned(DeploymentModePage) then
-    Result := (DeploymentModePage.SelectedValueIndex = 1)
-  else
-    Result := False;
-end;
-
-procedure InitializeWizard;
-var
-  CliMode: String;
-begin
-  DeploymentModePage := CreateInputOptionPage(
-    wpSelectDir,
-    'Select Deployment Architecture',
-    'Choose how Enterprise IT Network Manager will operate on this Windows system',
-    'All binaries, bundled Node.js runtime, native SQLite engine, and offline Windows Agent installer are included in both modes with zero internet connection required.',
-    True,
-    False
-  );
-  DeploymentModePage.Add('Desktop Administration Console (Recommended for IT workstations — starts local backend & worker on launch)');
-  DeploymentModePage.Add('Enterprise Management Server (Registers and runs Windows Service in the background for continuous LAN monitoring & Agent check-ins)');
-
-  CliMode := LowerCase(Trim(ExpandConstant('{param:MODE|}')));
-  if CliMode = 'server' then
-    DeploymentModePage.SelectedValueIndex := 1
-  else
-    DeploymentModePage.SelectedValueIndex := 0;
-end;
-
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   AppDir, PsCmd: String;
@@ -103,6 +64,13 @@ var
 begin
   Result := '';
   AppDir := ExpandConstant('{app}');
+  // Do not silently switch an existing desktop database to a separate empty server database.
+  if FileExists(ExpandConstant('{localappdata}\EnterpriseITNetworkManager\config\runtime.json')) and
+     not FileExists(ExpandConstant('{commonappdata}\EnterpriseITNetworkManager\config\runtime.json')) then
+  begin
+    Result := 'Existing desktop data detected. Back up and migrate the desktop configuration and database before installing the unified server.';
+    Exit;
+  end;
 
   // 1. Gracefully stop managed Windows Service if present
   Exec(ExpandConstant('{sys}\sc.exe'), 'stop {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
@@ -135,13 +103,10 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  NodeExe, BootstrapJs, AppDir, SvcMgrPs1, ResourcesDir, DataDir: String;
+  NodeExe, BootstrapJs, AppDir, SvcMgrPs1, ResourcesDir, DataDir, BootstrapArgs: String;
   ResultCode: Integer;
 begin
   if CurStep <> ssPostInstall then
-    Exit;
-
-  if not IsServerServiceModeSelected then
     Exit;
 
   AppDir := ExpandConstant('{app}');
@@ -151,31 +116,24 @@ begin
   SvcMgrPs1 := ResourcesDir + '\app\service-manager.ps1';
   DataDir := ExpandConstant('{commonappdata}\EnterpriseITNetworkManager');
 
-  // Ensure persistent server config (.env.production with per-machine secrets), DB & migrations exist cleanly
-  if FileExists(NodeExe) and FileExists(BootstrapJs) then
-  begin
-    Exec(
-      NodeExe,
-      '"' + BootstrapJs + '"',
-      ResourcesDir + '\runtime\app',
-      SW_HIDE,
-      ewWaitUntilTerminated,
-      ResultCode
-    );
-  end;
+  if not FileExists(NodeExe) or not FileExists(BootstrapJs) or not FileExists(SvcMgrPs1) then
+    RaiseException('Required server runtime is missing from the installer.');
 
-  // Register and start EnterpriseITNetworkManagerService cleanly under NETWORK SERVICE
-  if FileExists(SvcMgrPs1) then
-  begin
-    Exec(
+  BootstrapArgs := '"' + BootstrapJs + '"';
+  if WizardIsTaskSelected('approveddiscovery') then
+    BootstrapArgs := BootstrapArgs + ' --approve-local-discovery';
+  if not Exec(NodeExe, BootstrapArgs, ResourcesDir + '\runtime\app', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    RaiseException('Unable to launch server configuration.');
+  if ResultCode <> 0 then
+    RaiseException('Server configuration failed. Exit code: ' + IntToStr(ResultCode));
+
+  if not Exec(
       ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
       '-NoProfile -ExecutionPolicy Bypass -File "' + SvcMgrPs1 + '" -Action install -InstallDir "' + ResourcesDir + '" -DataDir "' + DataDir + '"',
-      ResourcesDir + '\app',
-      SW_HIDE,
-      ewWaitUntilTerminated,
-      ResultCode
-    );
-  end;
+      ResourcesDir + '\app', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    RaiseException('Unable to launch service registration.');
+  if ResultCode <> 0 then
+    RaiseException('Windows service registration failed. Exit code: ' + IntToStr(ResultCode));
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

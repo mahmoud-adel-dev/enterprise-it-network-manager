@@ -57,6 +57,8 @@ function resolvePaths(isPackaged, userDataPath) {
 }
 
 function getDefaultDataDir(paths) {
+  const machineCfg = path.join(paths.machineDataDir, 'config', 'runtime.json');
+  if (fs.existsSync(machineCfg)) return paths.machineDataDir;
   const pointerFile = path.join(paths.desktopUserDir, 'config', 'pointer.json');
   if (fs.existsSync(pointerFile)) {
     try {
@@ -64,8 +66,6 @@ function getDefaultDataDir(paths) {
       if (ptr.dataDir && fs.existsSync(ptr.dataDir)) return ptr.dataDir;
     } catch { /* fall through */ }
   }
-  const machineCfg = path.join(paths.machineDataDir, 'config', 'runtime.json');
-  if (fs.existsSync(machineCfg)) return paths.machineDataDir;
   const userCfg = path.join(paths.desktopUserDir, 'config', 'runtime.json');
   if (fs.existsSync(userCfg)) return paths.desktopUserDir;
   return null;
@@ -167,7 +167,7 @@ function writeWizardConfiguration(paths, payload) {
     SNMP_CONFIG_KEY: existingEnv.SNMP_CONFIG_KEY || randHex32(),
     SESSION_EXPIRY_DAYS: existingEnv.SESSION_EXPIRY_DAYS || '1',
     // Strictly disabled on install until administrator explicitly authorizes live operations
-    DISCOVERY_ENABLED: existingEnv.DISCOVERY_ENABLED || 'false',
+    DISCOVERY_ENABLED: payload.approveLocalDiscovery === true ? 'true' : (existingEnv.DISCOVERY_ENABLED || 'false'),
     DISCOVERY_ALLOWED_CIDRS: String(payload.allowedCidrs || existingEnv.DISCOVERY_ALLOWED_CIDRS || '').trim(),
     LAB_ENABLE_SOFTWARE_DEPLOYMENT: existingEnv.LAB_ENABLE_SOFTWARE_DEPLOYMENT || 'false',
     SWITCH_MANAGEMENT_IPS: String(payload.switchIps || existingEnv.SWITCH_MANAGEMENT_IPS || '').trim(),

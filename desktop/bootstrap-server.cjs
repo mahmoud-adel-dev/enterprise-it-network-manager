@@ -15,12 +15,15 @@ function main() {
   const paths = rm.resolvePaths(false, userDataHint);
   rm.verifyResources(paths);
 
+  const existing = rm.parseEnvFile(path.join(paths.machineDataDir, 'config', '.env.production'));
   const cfg = rm.writeWizardConfiguration(paths, {
+    approveLocalDiscovery: process.argv.includes('--approve-local-discovery'),
     installMode: 'SERVER_SERVICE',
-    organizationName: process.env.EIT_ORGANIZATION_NAME || 'Corporate IT Operations',
-    port: Number(process.env.EIT_SERVER_PORT || 3443),
-    hostname: process.env.EIT_SERVER_HOSTNAME || '0.0.0.0',
+    organizationName: existing.EIT_ORGANIZATION_NAME || process.env.EIT_ORGANIZATION_NAME || 'Corporate IT Operations',
+    port: Number(existing.PORT || process.env.EIT_SERVER_PORT || 3443),
+    hostname: existing.HOSTNAME || process.env.EIT_SERVER_HOSTNAME || '127.0.0.1',
     dataDir: paths.machineDataDir,
+    backupDir: existing.BACKUP_DIR,
     language: 'en',
   });
 

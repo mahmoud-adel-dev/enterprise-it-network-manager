@@ -79,7 +79,10 @@ export function detectLocalLanSubnets(): DetectedLanSubnet[] {
   const detected: DetectedLanSubnet[] = [];
   const seenCidrs = new Set<string>();
 
-  for (const [interfaceName, entries] of Object.entries(interfaces)) {
+  // Prefer physical-looking adapters; retain virtual adapters for explicit selection.
+  const isVirtual = (name: string) => /vethernet|hyper-v|vmware|virtualbox|loopback|docker|wsl|tunnel|vpn/i.test(name);
+  const ordered = Object.entries(interfaces).sort(([a], [b]) => Number(isVirtual(a)) - Number(isVirtual(b)));
+  for (const [interfaceName, entries] of ordered) {
     if (!entries) continue;
 
     for (const entry of entries) {

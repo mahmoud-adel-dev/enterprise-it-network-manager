@@ -159,7 +159,7 @@ export function ScanForm({
           <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-lg text-sm text-amber-600 dark:text-amber-400 flex items-center gap-2">
             <AlertCircle className="size-4 shrink-0" />
             <span>
-              Network discovery is disabled (<code className="font-mono">DISCOVERY_ENABLED=false</code>). Enable it in <code className="font-mono">.env.local</code> and restart the server.
+              Network discovery is disabled. Enable authorized local discovery in Windows Setup or contact your server administrator.
             </span>
           </div>
         )}

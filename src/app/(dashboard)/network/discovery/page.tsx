@@ -92,7 +92,7 @@ export default async function NetworkDiscoveryPage() {
           <div>
             <p className="font-semibold">Network Discovery is currently disabled</p>
             <p className="text-xs mt-0.5 opacity-90">
-              Set <code className="font-mono px-1 py-0.5 rounded bg-background/60">DISCOVERY_ENABLED=true</code> in <code className="font-mono px-1 py-0.5 rounded bg-background/60">.env.local</code> and restart the server to enable automatic LAN scanning.
+              For Windows installations, select authorized local network discovery in Setup. For standalone web deployments, contact your server administrator.
             </p>
           </div>
         </div>

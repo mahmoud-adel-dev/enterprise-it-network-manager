@@ -31,7 +31,7 @@ export async function triggerScanAction(formData: FormData): Promise<DiscoveryAc
   if (process.env.DISCOVERY_ENABLED !== 'true') {
     return {
       success: false,
-      error: 'Network discovery is disabled. Set DISCOVERY_ENABLED=true in .env.local and restart the server.',
+      error: 'Network discovery is disabled. Enable authorized local discovery in Windows Setup or contact your server administrator.',
     };
   }
 

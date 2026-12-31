@@ -282,6 +282,7 @@ function showWizardWindow() {
 
 async function runStartupPipeline(forceWizard = false) {
   lastStartupError = null;
+  attachedService = false;
   const win = showSplashWindow();
   await new Promise((r) => win.webContents.once('did-finish-load', r)).catch(() => {});
 
@@ -311,9 +312,8 @@ async function runStartupPipeline(forceWizard = false) {
 
     const runtimeCfg = JSON.parse(fs.readFileSync(path.join(dataDir, 'config', 'runtime.json'), 'utf8'));
     activeRuntimeConfig = runtimeCfg;
-    const envVars = rm.parseEnvFile(path.join(dataDir, 'config', '.env.production'));
-    envVars.EIT_DESKTOP_MODE = 'ELECTRON_DESKTOP';
 
+    let envVars;
     const baseUrl = `http://${runtimeCfg.connectHost || '127.0.0.1'}:${runtimeCfg.port || 3443}`;
     const versionUrl = `${baseUrl}/api/v1/system/version`;
 
@@ -333,17 +333,15 @@ async function runStartupPipeline(forceWizard = false) {
       attachedService = true;
       sendSplashProgress(5, 8, 'Attached cleanly to Enterprise Windows Service...');
     } else {
+      if (runtimeCfg.installMode === 'SERVER_SERVICE') {
+        throw new Error('Windows service is not reachable. Use Install / Start Server Service (Admin) or check the service logs.');
+      }
+      envVars = rm.parseEnvFile(path.join(dataDir, 'config', '.env.production'));
+      envVars.EIT_DESKTOP_MODE = 'ELECTRON_DESKTOP';
       // Stage 4: Local desktop mode requires write access to dataDir & SQLite file
       sendSplashProgress(4, 8, 'Verifying database directory permissions & native SQLite binary...');
       const writeCheck = rm.checkDataDirWritable(dataDir, envVars.DATABASE_PATH);
       if (!writeCheck.ok) {
-        if (runtimeCfg.installMode === 'SERVER_SERVICE') {
-          throw new Error(
-            `Enterprise Server Mode is selected (${dataDir}), but EnterpriseITNetworkManagerService is not reachable on ${baseUrl} ` +
-            `and the current Windows user cannot write directly to %ProgramData% (${writeCheck.code}). ` +
-            `Click "Install / Start Server Service (Admin)" OR switch to Desktop Mode via "Change Settings (Wizard)".`,
-          );
-        }
         throw new Error(
           `Database folder "${dataDir}" is not writable under the current Windows account (${writeCheck.code}: ${writeCheck.message}). ` +
           `Click "Change Settings (Wizard)" to pick a user-writable folder.`,
