@@ -45,7 +45,7 @@ jobs:
         run: |
           Set-Location D:\eit
           $env:AUTH_SECRET = node -p "require('crypto').randomBytes(48).toString('hex')"
-          Copy-Item agent/global.json global.json
+          (Get-Content agent/global.json -Raw).Replace('latestMajor','latestFeature') | Set-Content global.json
           dotnet --version
           pnpm db:migrate
           if ($LASTEXITCODE -ne 0) { throw "Database migration failed" }
