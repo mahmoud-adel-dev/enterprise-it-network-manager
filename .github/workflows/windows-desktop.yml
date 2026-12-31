@@ -1,0 +1,65 @@
+name: Windows desktop installer
+on:
+  push:
+    branches: [build/windows-b9dfb56]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      pnpm_config_store_dir: D:\pnpm-store
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: |
+          git archive -o "$env:RUNNER_TEMP/source.zip" HEAD
+          Expand-Archive "$env:RUNNER_TEMP/source.zip" D:\eit
+          Set-Location D:\eit
+          pnpm install --frozen-lockfile
+      - name: Prepare Windows build paths
+        run: |
+          git config --global core.longpaths true
+          $inno = "${env:ProgramFiles(x86)}\Inno Setup 6"
+          if (!(Test-Path "$inno\ISCC.exe")) {
+            choco install innosetup --version=6.4.3 -y --no-progress
+          }
+          if (!(Test-Path "$inno\ISCC.exe")) { throw "Inno Setup 6 missing" }
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs", D:\temp | Out-Null
+          New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\Programs\Inno Setup 6" -Target $inno
+          New-Item -ItemType Junction -Path D:\dotnet -Target (Split-Path (Get-Command dotnet.exe).Source)
+      - name: Compile and package
+        run: |
+          Set-Location D:\eit
+          $env:AUTH_SECRET = node -p "require('crypto').randomBytes(48).toString('hex')"
+          pnpm db:migrate
+          if ($LASTEXITCODE -ne 0) { throw "Database migration failed" }
+          foreach ($stage in 'prepare-runtime','build-agent','build-desktop','build-installer') {
+            Write-Host "Building $stage"
+            pwsh -NoProfile -File "./scripts/$stage.ps1" 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/build.log"
+            if ($LASTEXITCODE -ne 0) {
+              $lines = Get-Content "$env:RUNNER_TEMP/build.log" -Tail 65
+              $msg = ($lines -join '%0A') -replace '\x1b\[[0-9;]*m',''
+              Write-Host "::error title=${stage}::$msg"
+              throw "Failed $stage"
+            }
+          }
+          Get-FileHash release/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-x64
+          path: D:/eit/release/*.exe
+          if-no-files-found: error
